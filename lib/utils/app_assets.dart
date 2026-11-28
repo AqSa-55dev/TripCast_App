@@ -15,4 +15,7 @@ class AppAssets {
   static String cloudIcon="assets/icons/cloud icon.png";
   static String sunIcon="assets/icons/Sun icon.png";
   static String StartingLocationIcon="assets/icons/starting location pin icon.png";
+  static String clothIcon="assets/icons/16 · AI Travel Recommendations-cloth.png";
+  static String prepareIcon="assets/icons/16 · AI Travel Recommendations-prepare.png";
+  static String UmberellaIcon="assets/icons/16 · AI Travel Recommendations-umberella.png";
 }

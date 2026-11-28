@@ -54,10 +54,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],),
                 ],
               ),
-              Container(padding: EdgeInsets.all(10),
+              Container(padding: EdgeInsets.all(15),
                 width: double.infinity.w,
                 //height: 20.h,
-                decoration: BoxDecoration(color: AppColors.primary,borderRadius: BorderRadius.circular(28),boxShadow: [
+                decoration: BoxDecoration(color: AppColors.primary,borderRadius: BorderRadius.circular(28.r),boxShadow: [
                 BoxShadow(
                 color: Colors.black.withValues(alpha: 0.12), // Light, subtle shadow
                 blurRadius: 12, // Softness of the shadow
@@ -65,9 +65,39 @@ class _HomeScreenState extends State<HomeScreen> {
                 offset: const Offset(0, 4), // Moves shadow 4px down
               ),
             ],),
-                child: Row(spacing: 5,
-                children: [Icon(Icons.location_on_outlined, color: AppColors.pureWhite,size: 14,), Text("Lahore · Now",style: TextStyle(fontWeight: FontWeight(600), color: AppColors.pureWhite, fontSize: 13), )]
-              ),),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start,spacing: 5,
+                  children: [
+                    Row(spacing: 5,
+                    children: [Icon(Icons.location_on_outlined, color: AppColors.pureWhite,size: 14,), Text("Lahore · Now",style: TextStyle(fontWeight: FontWeight(600), color: AppColors.pureWhite, fontSize: 13), )
+                    ]),
+                    Row(mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Column(crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [Text("24°",style: TextStyle(fontWeight: FontWeight(900), color: AppColors.pureWhite, fontSize: 56.sp), ),
+                          Text("Sunny · High 27° · Low 15°",style: TextStyle(fontWeight: FontWeight(900), color: AppColors.pureWhite, fontSize: 15.sp), )
+       
+        ],),Image.asset(AppAssets.sunIcon, scale: 0.7,)
+                      ],
+
+                    ),
+                    5.verticalSpace,
+                    Row(
+                      children: [
+                        Expanded(
+                          child: smallWeather_card("Humidity", "48%"),
+                        ),
+                        SizedBox(width: 5.w),
+                        Expanded(
+                          child: smallWeather_card("Wind", "9km/h"),
+                        ),
+                        SizedBox(width: 5.w),
+                        Expanded(
+                          child: smallWeather_card("Rain", "5%"),
+                        ),
+                      ],
+                    )
+                  ],
+                ),),
               Container(padding: EdgeInsets.all(15),
                 width: double.infinity.w,
                 //height: 20.h,
@@ -203,12 +233,50 @@ Widget RecentJourneyCard(String icon,String title,String when, String distance ,
           child: Image.asset(icon),),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start,
-            children: [Text(title, style: TextStyle(fontSize:15, fontWeight: FontWeight(1000), color: AppColors.ink,),),
-            Text("$when . $distance . $weather", style: TextStyle(fontSize:13, fontWeight: FontWeight(600), color: AppColors.muted_grey,),)],
+            children: [Text(title, style: TextStyle(fontSize:15.sp, fontWeight: FontWeight(1000), color: AppColors.ink,),),
+            Text("$when . $distance . $weather", style: TextStyle(fontSize:13.sp, fontWeight: FontWeight(600), color: AppColors.muted_grey,),)],
           ),
         ),
 
         Icon(Icons.chevron_right, color: AppColors.muted_grey,)
+      ],
+    ),
+  );
+}
+Widget smallWeather_card(String title, String value) {
+  return Container(
+    width: double.infinity,
+    height: 55.h,
+    padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 6.h),
+    decoration: BoxDecoration(
+      color: AppColors.light_voiletBlue,
+      borderRadius: BorderRadius.circular(16.r),
+    ),
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 12.sp,
+            fontWeight: FontWeight.w500,
+            color: AppColors.pureWhite,
+          ),
+        ),
+        Text(
+          value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 16.sp,
+            fontWeight: FontWeight.w900,
+            color: AppColors.pureWhite,
+          ),
+        ),
       ],
     ),
   );

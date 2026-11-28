@@ -15,6 +15,7 @@ import 'package:trip_cast/view/components/custom_status_badge.dart';
 import '../../../controller/map_controller.dart';
 import '../../../model/city_search_model.dart';
 import '../../components/custom_small_circle_button.dart';
+import 'ai_travel_recommendations.dart';
 
 
 class JourneyMap extends StatefulWidget {
@@ -277,6 +278,7 @@ class _JourneyMapState extends State<JourneyMap> {
                             buttonColor: AppColors.primary,
                             TextColor: AppColors.pureWhite,
                             showBoxShadow: true,
+                            onButtonTap:() {Get.to(()=>AiTravelRecommendations());},
                           ),
                         ],
                       ),

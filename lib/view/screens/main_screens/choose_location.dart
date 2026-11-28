@@ -196,8 +196,9 @@ class _ChooseLocationState extends State<ChooseLocation> {
 
   @override
   Widget build(BuildContext context) {
-    return CustomScaffold(
-      isBackgroundGradient: false,
+    return Scaffold(
+      backgroundColor: AppColors.background,
+
       body: SafeArea(
           child: Padding(
             padding: EdgeInsets.all(10.w),
