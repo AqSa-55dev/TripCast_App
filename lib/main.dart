@@ -28,7 +28,9 @@ import 'package:trip_cast/view/screens/main_screens/choose_location.dart';
 import 'package:trip_cast/view/screens/main_screens/generating_journey.dart';
 import 'package:trip_cast/view/screens/main_screens/notifications_screen.dart';
 import 'package:get/get.dart';
+import 'package:trip_cast/view/screens/main_screens/bottom_nav_screens/saved_journeys.dart';
 import 'package:trip_cast/view/screens/main_screens/splash_screen.dart';
+import 'package:trip_cast/view/screens/main_screens/stop_forecast.dart';
 import 'dart:ui' as ui;
 import 'firebase_options.dart';
 
@@ -94,7 +96,7 @@ class MyApp extends StatelessWidget {
           ),
 
 
-          home: ProfileScreen(),
+          home: SplashScreen(),
         );
       },
     );
