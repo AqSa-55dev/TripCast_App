@@ -46,7 +46,7 @@ class WeatherModel {
         utcOffsetSeconds: json["utc_offset_seconds"],
         timezone: json["timezone"],
         timezoneAbbreviation: json["timezone_abbreviation"],
-        elevation: json["elevation"],
+        elevation: (json["elevation"] as num?)?.toInt(),
         currentUnits: json["current_units"] == null
             ? null
             : CurrentUnits.fromJson(json["current_units"]),
@@ -103,10 +103,10 @@ class Current {
 
   factory Current.fromJson(Map<String, dynamic> json) => Current(
     time: json["time"],
-    interval: json["interval"],
-    temperature2M: json["temperature_2m"]?.toDouble(),
-    relativeHumidity2M: json["relative_humidity_2m"],
-    weatherCode: json["weather_code"],
+    interval: (json["interval"] as num?)?.toInt(),
+    relativeHumidity2M: (json["relative_humidity_2m"] as num?)?.toInt(),
+    temperature2M: (json["temperature_2m"] as num?)?.toDouble(),
+    weatherCode: (json["weather_code"] as num?)?.toInt(),
     windSpeed10M: json["wind_speed_10m"]?.toDouble(),
   );
 
@@ -349,6 +349,6 @@ List<int> _intList(dynamic value) {
   if (value == null) return [];
 
   return List<int>.from(
-    value.map((item) => item == null ? 0 : item as int),
+    value.map((item) => item == null ? 0 : (item as num).toInt()),
   );
 }

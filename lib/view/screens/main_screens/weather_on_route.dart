@@ -3,7 +3,9 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
+import 'package:trip_cast/view/screens/main_screens/ai_travel_recommendations.dart';
 
+import '../../../controller/recommendation_controller.dart';
 import '../../../controller/weather_controller.dart';
 import '../../../model/city_search_model.dart';
 import '../../../model/weather_model.dart';
@@ -41,20 +43,69 @@ class _WeatherOnRouteState extends State<WeatherOnRoute> {
   final WeatherController controller = Get.put(WeatherController());
 
   @override
+  @override
   void initState() {
     super.initState();
 
-    // It allows the initial widget build to finish before starting the weather request.
+    // Wait until the first widget build is complete
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      controller.getRouteWeather(
-        startingLocation: widget.startingLocation,
-        //widget gives access to the properties passed into the WeatherOnRoute widget.
-        destination: widget.destination,
-        departureDateTime: widget.departureDateTime,
-        duration: widget.duration,
-        weatherPoints: widget.weatherPoints,
-      );
+      _loadWeather();
     });
+  }
+
+  Future<void> _loadWeather() async {
+    // Weather has already been loaded from JourneyMap
+    if (controller.listOfStopsWeather.isNotEmpty) {
+      return;
+    }
+
+    await controller.getRouteWeather(
+      startingLocation: widget.startingLocation,
+      destination: widget.destination,
+      departureDateTime: widget.departureDateTime,
+      duration: widget.duration,
+      weatherPoints: widget.weatherPoints,
+    );
+  }
+
+  Future<void> _openAiRecommendations() async {
+
+    // Check whether weather data is still loading
+    if (controller.isLoading.value) {
+      Get.snackbar(
+        'Please wait',
+        'Weather data is still loading.',
+      );
+      return;
+    }
+
+    // Check whether weather data was fetched successfully
+    if (controller.listOfStopsWeather.isEmpty) {
+      Get.snackbar(
+        'Weather unavailable',
+        'Please try loading your route weather again.',
+      );
+      return;
+    }
+
+    // Register RecommendationController if it doesn't exist
+    final RecommendationController recommendationController =
+    Get.isRegistered<RecommendationController>()
+        ? Get.find<RecommendationController>()
+        : Get.put(RecommendationController());
+
+    // Generate AI recommendations
+    await recommendationController.generateRecommendations(
+      startingLocation: widget.startingLocation.name ?? 'Starting location',
+      destination: widget.destination.name ?? 'Destination',
+      departureDateTime: widget.departureDateTime,
+      duration: widget.duration,
+    );
+
+    // Navigate to recommendations screen
+    if (!mounted) return;
+
+    Get.to(() => const AiTravelRecommendations());
   }
 
   // Convert route duration, for example "1h 27m", into minutes
@@ -251,10 +302,7 @@ class _WeatherOnRouteState extends State<WeatherOnRoute> {
             borderRadius: BorderRadius.circular(27.r),
             showBoxShadow: true,
             onButtonTap: () {
-              Get.snackbar(
-                "Gemini AI Advice",
-                "Opening AI travel recommendations for route...",
-              );
+              _openAiRecommendations();
             },
           ),
         ),
@@ -346,9 +394,7 @@ class _WeatherOnRouteState extends State<WeatherOnRoute> {
                                 ),
                               ),
                               5.verticalSpace,
-                              Text(
-                                DateFormat('EEE, d MMM · Depart h:mm a')
-                                    .format(widget.departureDateTime),
+                              Text("Depart ${DateFormat('EEE, d MMM · h:mm a').format(widget.departureDateTime)}",
                                 style: TextStyle(
                                   fontSize: 12.sp,
                                   color: AppColors.pureWhite,

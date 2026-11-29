@@ -30,6 +30,8 @@ class AppColors {
   static final Color softGreyBlueBorder = Color(0xffE2EBF5);
   static final Color softBlueBorder = Color(0xffC7DBF5);
   static final Color slate_blue = Color(0xff6387B4);
+  static final Color darkRed = Color(0xff991B1B);
+  static final Color SoftRed = Color(0xffFEE2E2);
 
 
 }

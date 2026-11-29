@@ -68,7 +68,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             Text("Enter where you are going and when. TripCast does the rest.", textAlign: TextAlign.center,style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight(500), color: AppColors.muted_grey),),
 
                               50.verticalSpace,
-                              Custombutton(buttonText: "Next", buttonColor: AppColors.primary, TextColor: AppColors.pureWhite, showBoxShadow: true,
+                              Custombutton(buttonText: "Next", borderRadius: BorderRadius.circular(27.r),buttonColor: AppColors.primary, TextColor: AppColors.pureWhite, showBoxShadow: true,
                                 onButtonTap: () {
                                   pageViewController.jumpToPage(currentPageIndex+1);
                                 },),
@@ -115,7 +115,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               Text("Weather icons appear along your route, so you can spot rain, heat or wind before you set off.", textAlign: TextAlign.center,style: TextStyle(fontSize: 15, fontWeight: FontWeight(500), color: AppColors.muted_grey),),
 
                               50.verticalSpace,
-                              Custombutton(buttonText: "Next", buttonColor: AppColors.primary, TextColor: AppColors.pureWhite, showBoxShadow: true,
+                              Custombutton(buttonText: "Next", borderRadius: BorderRadius.circular(27.r),buttonColor: AppColors.primary, TextColor: AppColors.pureWhite, showBoxShadow: true,
                                 onButtonTap: () {
                                   pageViewController.jumpToPage(currentPageIndex+1);
                                 },),
@@ -162,7 +162,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               Text("Gemini reads the forecast and tells you when to leave, what to wear and what to watch for. No chatting needed.", textAlign: TextAlign.center,style: TextStyle(fontSize: 15, fontWeight: FontWeight(500), color: AppColors.muted_grey),),
 
                               50.verticalSpace,
-                              Custombutton(buttonText: "Get Started", buttonColor: AppColors.primary, TextColor: AppColors.pureWhite, showBoxShadow: true,
+                              Custombutton(buttonText: "Get Started",borderRadius: BorderRadius.circular(27.r), buttonColor: AppColors.primary, TextColor: AppColors.pureWhite, showBoxShadow: true,
                                 onButtonTap: () {
                                   Get.to(() => LoginSignupScreen());
                                 },),

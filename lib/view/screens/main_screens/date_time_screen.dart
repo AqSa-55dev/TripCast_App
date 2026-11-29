@@ -86,7 +86,7 @@ class _DateTimeScreenState extends State<DateTimeScreen> {
                 ),
               )
           ],),
-          Custombutton(buttonText: "Confirm", buttonColor: AppColors.primary, TextColor: AppColors.pureWhite,
+          Custombutton(buttonText: "Confirm", borderRadius: BorderRadius.circular(27.r),buttonColor: AppColors.primary, TextColor: AppColors.pureWhite,
           onButtonTap: (){if (_selectedDate == null || _selectedTime == null) {
             Get.snackbar(
               "Missing information",

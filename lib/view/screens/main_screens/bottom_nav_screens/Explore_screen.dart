@@ -330,7 +330,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
             ],
           ),
 
-          Custombutton(buttonText: "Generate Journey",
+          Custombutton(buttonText: "Generate Journey",borderRadius: BorderRadius.circular(27.r),
             buttonColor: AppColors.primary,
             TextColor: AppColors.pureWhite,
             showBoxShadow: true,

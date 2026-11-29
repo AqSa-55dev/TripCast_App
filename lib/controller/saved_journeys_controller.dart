@@ -1,12 +1,15 @@
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import '../services/local_storage/local_storage.dart';
 
 class SavedJourneysController extends GetxController {
-  static const String storageKey = "saved_journeys_list";
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final FirebaseAuth _auth = FirebaseAuth.instance;
 
-  // Reactive list of saved journeys (empty by default)
-  RxList<Map<String, dynamic>> savedJourneys = <Map<String, dynamic>>[].obs;
+  RxList<Map<String, dynamic>> savedJourneys =
+      <Map<String, dynamic>>[].obs;
 
   @override
   void onInit() {
@@ -14,60 +17,112 @@ class SavedJourneysController extends GetxController {
     loadSavedJourneys();
   }
 
-  // 1. Load saved journeys from LocalStorage (GetStorage)
-  void loadSavedJourneys() {
+  // Get the current user's journeys collection
+  CollectionReference<Map<String, dynamic>> get _journeysCollection {
+    final user = _auth.currentUser;
+
+    if (user == null) {
+      throw Exception('Please log in to access saved journeys.');
+    }
+
+    return _firestore
+        .collection('users')
+        .doc(user.uid)
+        .collection('journeys');
+  }
+
+  // 1. Load journeys from Firestore
+  Future<void> loadSavedJourneys() async {
     try {
-      final data = LocalStorage.getData(key: storageKey);
-      if (data != null && data is List) {
-        savedJourneys.value = List<Map<String, dynamic>>.from(
-          data.map((item) => Map<String, dynamic>.from(item)),
-        );
-      } else {
-        savedJourneys.clear();
-      }
+      final snapshot = await _journeysCollection
+          .orderBy('createdAt', descending: true)
+          .get();
+
+      savedJourneys.value = snapshot.docs.map((doc) {
+        return {
+          ...doc.data(),
+          'id': doc.id,
+        };
+      }).toList();
     } catch (e) {
-      debugPrint("Error loading saved journeys: $e");
-      savedJourneys.clear();
+      debugPrint('Error loading saved journeys: $e');
     }
   }
 
-  // 2. Save a journey to LocalStorage
+  // 2. Save a journey to Firestore
   Future<void> saveJourney(Map<String, dynamic> journey) async {
-    // Check if route already exists
-    int existingIndex = savedJourneys.indexWhere(
-      (item) => item['from'] == journey['from'] && item['to'] == journey['to'],
-    );
+    try {
+      // Check whether this route already exists
+      final existingJourney = await _journeysCollection
+          .where('from', isEqualTo: journey['from'])
+          .where('to', isEqualTo: journey['to'])
+          .limit(1)
+          .get();
 
-    if (existingIndex >= 0) {
-      // Update existing journey
-      savedJourneys[existingIndex] = journey;
-    } else {
-      // Add new journey at top of list
-      savedJourneys.insert(0, journey);
+      if (existingJourney.docs.isNotEmpty) {
+        // Update the existing journey
+        final doc = existingJourney.docs.first;
+
+        await doc.reference.set({
+          ...journey,
+          'createdAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
+
+        final updatedJourney = {
+          ...journey,
+          'id': doc.id,
+        };
+
+        final index = savedJourneys.indexWhere(
+              (item) => item['id'] == doc.id,
+        );
+
+        if (index >= 0) {
+          savedJourneys[index] = updatedJourney;
+        } else {
+          savedJourneys.insert(0, updatedJourney);
+        }
+      } else {
+        // Create a new journey
+        final doc = await _journeysCollection.add({
+          ...journey,
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+
+        savedJourneys.insert(0, {
+          ...journey,
+          'id': doc.id,
+        });
+      }
+    } catch (e) {
+      debugPrint('Error saving journey: $e');
+      rethrow;
     }
-
-    // Persist to GetStorage
-    await LocalStorage.saveData(
-      key: storageKey,
-      value: savedJourneys.toList(),
-    );
   }
 
   // 3. Delete a journey by index
   Future<void> deleteJourney(int index) async {
-    if (index >= 0 && index < savedJourneys.length) {
+    if (index < 0 || index >= savedJourneys.length) return;
+
+    try {
+      final journey = savedJourneys[index];
+      final journeyId = journey['id'];
+
+      if (journeyId != null) {
+        await _journeysCollection.doc(journeyId).delete();
+      }
+
       savedJourneys.removeAt(index);
-      await LocalStorage.saveData(
-        key: storageKey,
-        value: savedJourneys.toList(),
-      );
+    } catch (e) {
+      debugPrint('Error deleting journey: $e');
+      rethrow;
     }
   }
 
-  // 4. Check if a route is already saved
+  // 4. Check whether a route is already saved
   bool isJourneySaved(String from, String to) {
     return savedJourneys.any(
-      (item) => item['from'] == from && item['to'] == to,
+          (item) => item['from'] == from && item['to'] == to,
     );
   }
 }

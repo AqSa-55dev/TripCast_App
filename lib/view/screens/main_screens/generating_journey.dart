@@ -181,7 +181,7 @@ Widget progressItem(String title) {
               Spacer(),
 
               Custombutton(
-                buttonText: "View Journey",
+                buttonText: "View Journey",borderRadius: BorderRadius.circular(27.r),
                 buttonColor: AppColors.primary,
                 TextColor: AppColors.pureWhite,
                 onButtonTap: () {

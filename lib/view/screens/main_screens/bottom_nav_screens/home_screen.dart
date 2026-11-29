@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get_core/src/get_main.dart';
+import 'package:get/get_instance/src/extension_instance.dart';
 import 'package:get/get_navigation/src/extension_navigation.dart';
+import 'package:get/get_state_manager/src/rx_flutter/rx_obx_widget.dart';
 import 'package:trip_cast/utils/app_assets.dart';
 import 'package:trip_cast/utils/app_colors.dart';
 import 'package:trip_cast/view/components/custom_button.dart';
@@ -9,6 +11,7 @@ import 'package:trip_cast/view/components/custom_scaffold.dart';
 import 'package:trip_cast/view/components/custom_small_circle_button.dart';
 import 'package:trip_cast/view/screens/main_screens/bottom_nav_screens/Explore_screen.dart';
 
+import '../../../../controller/weather_controller.dart';
 import '../../../../services/firebase_services/notification_services.dart';
 import '../notifications_screen.dart';
 
@@ -21,7 +24,71 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  String getWeatherCondition(int? code) {
+    if (code == null) return "Unknown";
 
+    if (code == 0) return "Clear sky";
+    if (code == 1) return "Mainly clear";
+    if (code == 2) return "Partly cloudy";
+    if (code == 3) return "Overcast";
+
+    if (code == 45 || code == 48) return "Foggy";
+
+    if (code >= 51 && code <= 57) return "Drizzle";
+
+    if (code >= 61 && code <= 67) return "Rainy";
+
+    if (code >= 71 && code <= 77) return "Snowfall";
+
+    if (code >= 80 && code <= 82) return "Rain showers";
+
+    if (code >= 85 && code <= 86) return "Snow showers";
+
+    if (code >= 95) return "Thunderstorm";
+
+    return "Cloudy";
+  }
+
+  IconData getWeatherIcon(int? code) {
+    if (code == null) return Icons.cloud_outlined;
+
+    if (code == 0) return Icons.wb_sunny_rounded;
+
+    if (code == 1 || code == 2) {
+      return Icons.wb_cloudy_outlined;
+    }
+
+    if (code == 3) return Icons.cloud;
+
+    if (code == 45 || code == 48) {
+      return Icons.foggy;
+    }
+
+    if ((code >= 51 && code <= 67) ||
+        (code >= 80 && code <= 82)) {
+      return Icons.cloudy_snowing;
+    }
+
+    if (code >= 71 && code <= 86) {
+      return Icons.ac_unit;
+    }
+
+    if (code >= 95) return Icons.thunderstorm;
+
+    return Icons.cloud_outlined;
+  }
+  late final WeatherController weatherController;
+
+  @override
+  void initState() {
+    super.initState();
+
+    weatherController = Get.find<WeatherController>();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      weatherController.getCurrentLocationWeather();
+    });
+  }
 
 
   @override
@@ -54,50 +121,213 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],),
                 ],
               ),
-              Container(padding: EdgeInsets.all(15),
-                width: double.infinity.w,
-                //height: 20.h,
-                decoration: BoxDecoration(color: AppColors.primary,borderRadius: BorderRadius.circular(28.r),boxShadow: [
-                BoxShadow(
-                color: Colors.black.withValues(alpha: 0.12), // Light, subtle shadow
-                blurRadius: 12, // Softness of the shadow
-                spreadRadius: 1, // How far the shadow extends
-                offset: const Offset(0, 4), // Moves shadow 4px down
-              ),
-            ],),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start,spacing: 5,
-                  children: [
-                    Row(spacing: 5,
-                    children: [Icon(Icons.location_on_outlined, color: AppColors.pureWhite,size: 14,), Text("Lahore · Now",style: TextStyle(fontWeight: FontWeight(600), color: AppColors.pureWhite, fontSize: 13), )
-                    ]),
-                    Row(mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Column(crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [Text("24°",style: TextStyle(fontWeight: FontWeight(900), color: AppColors.pureWhite, fontSize: 56.sp), ),
-                          Text("Sunny · High 27° · Low 15°",style: TextStyle(fontWeight: FontWeight(900), color: AppColors.pureWhite, fontSize: 15.sp), )
-       
-        ],),Image.asset(AppAssets.sunIcon, scale: 0.7,)
-                      ],
+              Obx(() {
+                final weather = weatherController.currentLocationWeather.value;
 
+                if (weatherController.isCurrentLocationLoading.value) {
+                  return Container(
+                    width: double.infinity,
+                    padding: EdgeInsets.all(30.r),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary,
+                      borderRadius: BorderRadius.circular(28.r),
                     ),
-                    5.verticalSpace,
-                    Row(
+                    child: Center(
+                      child: CircularProgressIndicator(
+                        color: AppColors.pureWhite,
+                      ),
+                    ),
+                  );
+                }
+
+                if (weather == null) {
+                  return Container(
+                    width: double.infinity,
+                    padding: EdgeInsets.all(20.r),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary,
+                      borderRadius: BorderRadius.circular(28.r),
+                    ),
+                    child: Column(
                       children: [
-                        Expanded(
-                          child: smallWeather_card("Humidity", "48%"),
+                        Text(
+                          "Unable to load local weather",
+                          style: TextStyle(color: AppColors.pureWhite),
                         ),
-                        SizedBox(width: 5.w),
-                        Expanded(
-                          child: smallWeather_card("Wind", "9km/h"),
-                        ),
-                        SizedBox(width: 5.w),
-                        Expanded(
-                          child: smallWeather_card("Rain", "5%"),
+                        TextButton(
+                          onPressed: () {
+                            weatherController.getCurrentLocationWeather();
+                          },
+                          child: Text(
+                            "Try again",
+                            style: TextStyle(color: AppColors.pureWhite),
+                          ),
                         ),
                       ],
-                    )
-                  ],
-                ),),
+                    ),
+                  );
+                }
+
+                final current = weather.current;
+                final daily = weather.daily;
+                final hourly = weather.hourly;
+
+                // Today's high and low
+                final high = daily?.temperature2MMax?.isNotEmpty == true
+                    ? daily!.temperature2MMax![0].round()
+                    : null;
+
+                final low = daily?.temperature2MMin?.isNotEmpty == true
+                    ? daily!.temperature2MMin![0].round()
+                    : null;
+
+                // Find the current hour's rain probability
+                int? rainProbability;
+
+                if (hourly?.time != null && current?.time != null) {
+                  final index = hourly!.time!.indexOf(current!.time!);
+
+                  if (index >= 0 &&
+                      hourly.precipitationProbability != null &&
+                      index < hourly.precipitationProbability!.length) {
+                    rainProbability =
+                    hourly.precipitationProbability![index];
+                  }
+                }
+
+                final temperature = current?.temperature2M?.round();
+
+                final humidity = current?.relativeHumidity2M;
+
+                final wind = current?.windSpeed10M?.round();
+
+                final condition = getWeatherCondition(current?.weatherCode);
+
+                final icon = getWeatherIcon(current?.weatherCode);
+
+                return Container(
+                  width: double.infinity,
+                  padding: EdgeInsets.all(15.r),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary,
+                    borderRadius: BorderRadius.circular(28.r),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.12),
+                        blurRadius: 12,
+                        spreadRadius: 1,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+
+                      // Location and time
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.location_on_outlined,
+                            color: AppColors.pureWhite,
+                            size: 14,
+                          ),
+
+                          SizedBox(width: 5.w),
+
+                          Expanded(
+                            child: Text(
+                              "${weatherController.currentLocationName.value} · Now",
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.pureWhite,
+                                fontSize: 13.sp,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      SizedBox(height: 8.h),
+
+                      // Temperature and weather condition
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+
+                                Text(
+                                  temperature == null ? "--°" : "$temperature°",
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w900,
+                                    color: AppColors.pureWhite,
+                                    fontSize: 56.sp,
+                                  ),
+                                ),
+
+                                Text(
+                                  "$condition · High ${high ?? '--'}° · Low ${low ?? '--'}°",
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.pureWhite,
+                                    fontSize: 13.sp,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+
+                          Icon(
+                            icon,
+                            size: 65.sp,
+                            color: AppColors.pureWhite,
+                          ),
+                        ],
+                      ),
+
+                      12.verticalSpace,
+
+                      // Weather details
+                      Row(
+                        children: [
+
+                          Expanded(
+                            child: smallWeather_card(
+                              "Humidity",
+                              humidity == null ? "--" : "$humidity%",
+                            ),
+                          ),
+
+                          SizedBox(width: 5.w),
+
+                          Expanded(
+                            child: smallWeather_card(
+                              "Wind",
+                              wind == null ? "--" : "$wind km/h",
+                            ),
+                          ),
+
+                          SizedBox(width: 5.w),
+
+                          Expanded(
+                            child: smallWeather_card(
+                              "Rain",
+                              rainProbability == null
+                                  ? "--"
+                                  : "$rainProbability%",
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                );
+              }),
               Container(padding: EdgeInsets.all(15),
                 width: double.infinity.w,
                 //height: 20.h,
@@ -125,8 +355,14 @@ class _HomeScreenState extends State<HomeScreen> {
                         Column(crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text("From",style: TextStyle(fontSize: 14, fontWeight: FontWeight(600), color: AppColors.muted_grey,),),
-                            Text("Lahore",style: TextStyle(fontSize: 16, fontWeight: FontWeight(700), color: AppColors.ink,),)
-                          ],
+                            Obx(() => Text(
+                              weatherController.currentLocationName.value,
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight(700),
+                                color: AppColors.ink,
+                              ),
+                            ))                          ],
                         )
                       ],),
                     ),
@@ -146,7 +382,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           )
                         ],),
                     ),
-                    Custombutton(buttonText: "Plan Journey", buttonColor: AppColors.primary, TextColor: AppColors.pureWhite,showBoxShadow: true,
+                    Custombutton(buttonText: "Plan Journey", borderRadius: BorderRadius.circular(27.r),buttonColor: AppColors.primary, TextColor: AppColors.pureWhite,showBoxShadow: true,
                     onButtonTap: (){debugPrint("Plan Journey button pressed");
                       widget.onExploreTap();},)
                   ],

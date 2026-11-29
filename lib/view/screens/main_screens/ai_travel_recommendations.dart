@@ -2,13 +2,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get_core/src/get_main.dart';
+import 'package:get/get_instance/src/extension_instance.dart';
 import 'package:get/get_navigation/src/extension_navigation.dart';
+import 'package:get/get_navigation/src/snackbar/snackbar.dart';
+import 'package:get/get_state_manager/src/rx_flutter/rx_obx_widget.dart';
+import 'package:intl/intl.dart';
 import 'package:trip_cast/utils/app_assets.dart';
 import 'package:trip_cast/utils/app_colors.dart';
 import 'package:trip_cast/view/components/custom_small_circle_button.dart';
 
+import '../../../controller/recommendation_controller.dart';
+import '../../../controller/saved_journeys_controller.dart';
+import '../../../controller/weather_controller.dart';
 import '../../components/custom_button.dart';
 import '../../components/custom_scaffold.dart';
+import 'bottom_nav_screens/saved_journeys.dart';
 
 class AiTravelRecommendations extends StatefulWidget {
   const AiTravelRecommendations({super.key});
@@ -20,7 +28,33 @@ class AiTravelRecommendations extends StatefulWidget {
 
 class _AiTravelRecommendationsState
     extends State<AiTravelRecommendations> {
+  final RecommendationController controller = Get.find<RecommendationController>();
 
+
+  final WeatherController weatherController =
+  Get.find<WeatherController>();
+
+  final SavedJourneysController savedJourneysController =
+  Get.isRegistered<SavedJourneysController>()
+      ? Get.find<SavedJourneysController>()
+      : Get.put(SavedJourneysController());
+
+  String getText(dynamic value) {
+    if (value == null) return 'Not available';
+    return value.toString();
+  }
+
+  String formatDepartureTime(dynamic time) {
+    if (time == null) return '';
+
+    try {
+      DateTime dateTime = DateTime.parse(time.toString());
+
+      return DateFormat('h:mma').format(dateTime).toLowerCase();
+    } catch (e) {
+      return time.toString();
+    }
+  }
   @override
   Widget build(BuildContext context) {
 
@@ -32,229 +66,360 @@ class _AiTravelRecommendationsState
       child: Column(
         children: [
           Expanded(
-            child: SingleChildScrollView(
-              child: Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: 20.w,
-                  vertical: 15.h,
-                ),
+            child: SafeArea(
+              child: SingleChildScrollView(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 20.w,
+                    vertical: 15.h,
+                  ),
 
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 10,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 10,
 
-                  children: [
+                    children: [
 
-                    // Page heading
-                    Row(
-                      spacing: 8,
-                      children: [
+                      // Page heading
+                      Row(
+                        spacing: 8,
+                        children: [
 
-                        CustomSmallCircleButton(
-                          isIcon: true,
-                          icon: Icons.keyboard_arrow_left,
-                          iconColor: AppColors.ink,
-                          onButtonTap: () {
-                            Get.back();
-                          },
+                          CustomSmallCircleButton(
+                            isIcon: true,
+                            icon: Icons.keyboard_arrow_left,
+                            iconColor: AppColors.ink,
+                            onButtonTap: () {
+                              Get.back();
+                            },
+                          ),
+
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              spacing: 2,
+
+                              children: [
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    "Travel Recommendations",
+                                    maxLines: 1,
+                                    style: TextStyle(
+                                      fontSize: 22.sp,
+                                      fontWeight: FontWeight.w900,
+                                      color: AppColors.ink,
+                                    ),
+                                  ),
+                                ),
+                                Text(
+                                  "${controller.startingLocation} to ${controller.destination} · "
+                                      "${DateFormat('EEE, d MMM').format(controller.departureDateTime!)}",
+                                  style: TextStyle(
+                                    fontSize: 12.sp,
+                                    fontWeight: FontWeight.w500,
+                                    color: AppColors.muted_grey,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      // Gemini information container
+                      Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 14.w,
+                          vertical: 10.h,
                         ),
 
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          spacing: 2,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(16.r),
+                          color: AppColors.primary,
+                        ),
 
+                        child: Row(
+                          spacing: 3,
                           children: [
 
-                            Text(
-                              "Travel Recommendations",
-                              style: TextStyle(
-                                fontSize: 22.sp,
-                                fontWeight: FontWeight.w900,
-                                color: AppColors.ink,
+                            Container(
+                              padding: EdgeInsets.all(8),
+                              width: 32.w,
+
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: AppColors.primary.withValues(alpha: 0.15),
+                              ),
+
+                              child: Icon(
+                                Icons.auto_awesome_outlined,
+                                size: 18,
+                                color: AppColors.pureWhite,
                               ),
                             ),
 
-                            Text(
-                              "Lahore to Islamabad · Thu, 12 Nov",
-                              style: TextStyle(
-                                fontSize: 12.sp,
-                                fontWeight: FontWeight.w500,
-                                color: AppColors.muted_grey,
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+
+                                Text(
+                                  "Generated automatically by Gemini",
+                                  style: TextStyle(
+                                    fontSize: 13.sp,
+                                    fontWeight: FontWeight.w900,
+                                    color: AppColors.pureWhite,
+                                  ),
+                                ),
+
+                                Text(
+                                  "Based on your route's weather forecast",
+                                  style: TextStyle(
+                                    fontSize: 12.sp,
+                                    fontWeight: FontWeight.w500,
+                                    color: AppColors.pureWhite,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      // Overall journey summary
+                      Obx(() {
+                        final data = controller.recommendations.value;
+
+                        if (data == null) {
+                          return const Center(
+                            child: Text('Recommendations are not available yet.'),
+                          );
+                        }
+
+                        return overall_summaryCard(
+                          getText(data['overall_status']),
+                          description: getText(data['overall_summary']),
+                        );
+                      }),
+                      Text("Places to watch",style: TextStyle(
+                        fontSize: 18.sp,
+                        fontWeight: FontWeight.w900,
+                        color: AppColors.ink,
+                      ),),
+                      Obx(() {
+                        final data = controller.recommendations.value;
+
+                        if (data == null) {
+                          return const SizedBox();
+                        }
+
+                        final List places = data['places_to_watch'] ?? [];
+
+                        if (places.isEmpty) {
+                          return const Text(
+                            'No specific weather concerns along your route.',
+                          );
+                        }
+
+                        return ListView.separated(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          itemCount: places.length,
+
+                          separatorBuilder: (context, index) {
+                            return SizedBox(height: 12.h);
+                          },
+
+                          itemBuilder: (context, index) {
+                            final place = places[index];
+
+                            final List precautions = place['precautions'] ?? [];
+
+                            return placesToWatchCard(
+                              location: getText(place['location']),
+                              weatherCondition: 'Weather Alert',
+                              temperature: '--',
+                              arrivalTime: getText(place['forecast_time']),
+                              status: getText(place['status']),
+                              description: getText(place['description']),
+                              recommendation: precautions
+                                  .map((item) => '• $item')
+                                  .join('\n'),
+                            );
+                          },
+                        );
+                      }),
+                      Text("Before you go",style: TextStyle(
+                        fontSize: 18.sp,
+                        fontWeight: FontWeight.w900,
+                        color: AppColors.ink,
+                      ),),
+
+                      Obx(() {
+                        final data = controller.recommendations.value;
+
+                        final beforeYouGo = data?['before_you_go'];
+
+                        if (beforeYouGo == null) {
+                          return const Text('Departure advice is not available.');
+                        }
+
+                        return Container(
+                          width: double.infinity,
+                          padding: EdgeInsets.all(12.r), // Made padding responsive
+                          decoration: BoxDecoration(
+                            color: AppColors.primarySoft_grey,
+                            borderRadius: BorderRadius.circular(22.r),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start, // Aligns icon nicely if text wraps to 2+ lines
+                            children: [
+                              Container(
+                                width: 48.w,
+                                height: 48.w, // Using .w for both keeps the box a true square on all screens
+                                padding: EdgeInsets.all(10.r),
+                                decoration: BoxDecoration(
+                                  color: AppColors.primary,
+                                  borderRadius: BorderRadius.circular(16.r),
+                                ),
+                                child: Icon(
+                                  Icons.access_time,
+                                  color: AppColors.pureWhite,
+                                  size: 20.sp, // Made icon size responsive
+                                ),
+                              ),
+                              12.horizontalSpace, // Replaces `spacing: 5` and `spaceAround` for clean, predictable spacing
+                              Expanded( // <-- MOVED HERE: Constrains the Column to the remaining width
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      "Suggested Departure",
+                                      style: TextStyle(
+                                        fontSize: 11.sp,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppColors.muted_grey,
+                                      ),
+                                    ),
+                                    Text(
+                                      getText(
+                                        formatDepartureTime(
+                                          (beforeYouGo['suggested_departure'] == null ||
+                                              beforeYouGo['suggested_departure'].toString().trim().isEmpty)
+                                              ? controller.departureDateTime?.toIso8601String()
+                                              : beforeYouGo['suggested_departure'],
+                                        ),
+                                      ),
+                                      style: TextStyle(
+                                        fontSize: 22.sp,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppColors.ink,
+                                      ),
+                                    ),
+                                    8.verticalSpace,
+                                    Text(
+                                      getText(beforeYouGo['departure_reason']),
+                                      style: TextStyle(
+                                        fontSize: 13.sp,
+                                        color: AppColors.ink,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+
+                      }),
+
+                      Obx(() {
+                        final data = controller.recommendations.value;
+
+                        if (data == null) {
+                          return const SizedBox();
+                        }
+
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            IntrinsicHeight(
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Expanded(
+                                    child: preparation_card(
+                                      AppAssets.clothIcon,
+                                      "What to wear",
+                                      getText(data['what_to_wear']),
+                                    ),
+                                  ),
+
+                                  SizedBox(width: 8.w),
+
+                                  Expanded(
+                                    child: preparation_card(
+                                      AppAssets.prepareIcon,
+                                      "Prepare",
+                                      getText(data['prepare']),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+
+                            SizedBox(height: 10.h),
+
+                            SizedBox(
+                              width: double.infinity,
+                              child: preparation_card(
+                                AppAssets.UmberellaIcon,
+                                "Rain and heat",
+                                getText(data['rain_and_heat']),
+                              ),
+                            ),
+                          ],
+                        );
+                      }),
+
+                      Container(
+                        width: double.infinity,
+                        padding: EdgeInsets.all(10),
+
+                        decoration: BoxDecoration(
+                          color: AppColors.primarySoft_grey,
+                          borderRadius: BorderRadius.circular(12.r),
+                        ),
+
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: 7,
+
+                          children: [
+
+                            Icon(
+                              Icons.info_outline,
+                              size: 18,
+                              color: AppColors.ink,
+                            ),
+
+                            Expanded(
+                              child: Text(
+                                "These tips are written by Gemini AI from forecast data and may be imperfect. Weather can change, so check again before you leave.",
+                                style: TextStyle(
+                                  fontSize: 12.sp,
+                                  fontWeight: FontWeight.w500,
+                                  color: AppColors.ink,
+                                ),
                               ),
                             ),
                           ],
                         ),
-                      ],
-                    ),
-
-                    // Gemini information container
-                    Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 14.w,
-                        vertical: 10.h,
                       ),
-
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(16.r),
-                        color: AppColors.primary,
-                      ),
-
-                      child: Row(
-                        spacing: 3,
-                        children: [
-
-                          Container(
-                            padding: EdgeInsets.all(8),
-                            width: 32.w,
-
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: AppColors.primary.withValues(alpha: 0.15),
-                            ),
-
-                            child: Icon(
-                              Icons.auto_awesome_outlined,
-                              size: 18,
-                              color: AppColors.pureWhite,
-                            ),
-                          ),
-
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-
-                              Text(
-                                "Generated automatically by Gemini",
-                                style: TextStyle(
-                                  fontSize: 13.sp,
-                                  fontWeight: FontWeight.w900,
-                                  color: AppColors.pureWhite,
-                                ),
-                              ),
-
-                              Text(
-                                "Based on your route's weather forecast",
-                                style: TextStyle(
-                                  fontSize: 12.sp,
-                                  fontWeight: FontWeight.w500,
-                                  color: AppColors.pureWhite,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    // Overall journey summary
-                    overall_summaryCard(
-                      "Caution",
-                      description:
-                      "A dry, sunny start gives way to rain between Gujrat and Jhelum from about 10:30 AM. The trip is doable, but plan for slower driving and wet roads in the middle stretch.",
-                    ),
-
-                    Text("Places to watch",style: TextStyle(
-                      fontSize: 18.sp,
-                      fontWeight: FontWeight.w900,
-                      color: AppColors.ink,
-                    ),),
-                    placesToWatchCard(
-                      location: "Gujrat",
-                      weatherCondition: "Heavy Rain",
-                      temperature: "24°C",
-                      arrivalTime: "10:30 AM",
-                      status: "Caution",
-                      description: "Light rain with a 60% chance. Roads may turn slippery and visibility can drop for short periods.",
-                      recommendation:
-                      "Rain may cause slippery roads. Reduce your speed and maintain a safe distance.",
-                    ),
-
-                    Text("Before you go",style: TextStyle(
-                      fontSize: 18.sp,
-                      fontWeight: FontWeight.w900,
-                      color: AppColors.ink,
-                    ),),
-
-                    Container(padding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                      decoration: BoxDecoration(color: AppColors.primarySoft_grey, borderRadius: BorderRadius.circular(22.r)),
-                      child: Row(spacing: 10,
-                      children: [
-                        Container(width: 48.w,height: 48.h,
-                          padding: EdgeInsets.all(5),
-                          decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(16.r)),
-                        child: Icon(Icons.access_time_outlined, size: 20, color: AppColors.pureWhite,),
-                        ),
-                        Expanded(
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start,
-                            spacing: 5,
-                            children: [Text("Suggested Departure",style: TextStyle(
-                          fontSize: 11.sp,
-                            fontWeight: FontWeight.w900,
-                            color: AppColors.ink,
-                          ),),
-                              Text("6:30 AM",style: TextStyle(
-                              fontSize: 18.sp,
-                              fontWeight: FontWeight.w900,
-                              color: AppColors.ink,
-                            ),),
-                              Text("You would pass Jhelum before the heaviest rain at 11 AM.",style: TextStyle(
-                                fontSize: 13.sp,
-                                fontWeight: FontWeight.w500,
-                                color: AppColors.ink,
-                              ),)
-
-                            ],
-                          ),
-                        )
-                      ],
-                    ),),
-
-                    Row(spacing: 5,
-                      children: [
-                        preparation_card(AppAssets.clothIcon, "What to wear",
-                            "A light waterproof jacket and closed shoes. Bring a warm layer for Islamabad at 17°."),
-                        preparation_card(AppAssets.prepareIcon, "Prepare",
-                            "Check tyres and wipers, charge your phone, and allow 45 extra minutes."),
-                      ],
-                    ),
-                    preparation_card(AppAssets.UmberellaIcon, "Rain and heat", "Rain is the main risk. No heat concerns today, but carry water for the sunny start."),
-
-                    Container(
-                      width: double.infinity,
-                      padding: EdgeInsets.all(10),
-
-                      decoration: BoxDecoration(
-                        color: AppColors.primarySoft_grey,
-                        borderRadius: BorderRadius.circular(12.r),
-                      ),
-
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        spacing: 7,
-
-                        children: [
-
-                          Icon(
-                            Icons.info_outline,
-                            size: 18,
-                            color: AppColors.ink,
-                          ),
-
-                          Expanded(
-                            child: Text(
-                              "These tips are written by Gemini AI from forecast data and may be imperfect. Weather can change, so check again before you leave.",
-                              style: TextStyle(
-                                fontSize: 12.sp,
-                                fontWeight: FontWeight.w500,
-                                color: AppColors.ink,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -288,6 +453,7 @@ class _AiTravelRecommendationsState
                       buttonColor: AppColors.pureWhite,
                       TextColor: AppColors.primary,
                       BorderColor: AppColors.primary,
+                      borderRadius: BorderRadius.circular(26.r),
                     ),
                   ),
 
@@ -299,6 +465,96 @@ class _AiTravelRecommendationsState
                       buttonColor: AppColors.primary,
                       TextColor: AppColors.pureWhite,
                       showBoxShadow: true,
+                      borderRadius: BorderRadius.circular(26.r),
+
+                      onButtonTap: () async {
+                        try {
+                          // Get Gemini's overall status
+                          final overallStatus = controller
+                              .recommendations.value?['overall_status']
+                              ?.toString();
+
+                          if (overallStatus == null || overallStatus.isEmpty) {
+                            Get.snackbar(
+                              "Recommendations Unavailable",
+                              "Please generate recommendations before saving.",
+                            );
+                            return;
+                          }
+
+                          // Get route points and coordinates
+                          final stops = weatherController.dynamicRouteStops;
+
+                          if (stops.length < 2) {
+                            Get.snackbar(
+                              "Route Unavailable",
+                              "Route information is not available.",
+                            );
+                            return;
+                          }
+
+                          final firstStop = stops.first;
+                          final lastStop = stops.last;
+
+                          final departureDateTime =
+                              controller.departureDateTime ?? DateTime.now();
+
+                          // Calculate journey duration using arrival times
+                          final firstArrival = DateTime.parse(
+                            firstStop['arrivalDateTime']!,
+                          );
+
+                          final lastArrival = DateTime.parse(
+                            lastStop['arrivalDateTime']!,
+                          );
+
+                          final duration = lastArrival.difference(firstArrival);
+
+                          final hours = duration.inHours;
+                          final minutes = duration.inMinutes.remainder(60);
+
+                          await savedJourneysController.saveJourney({
+                            "from": controller.startingLocation,
+                            "startLat": double.parse(firstStop['lat']!),
+                            "startLng": double.parse(firstStop['lng']!),
+
+                            "to": controller.destination,
+                            "destLat": double.parse(lastStop['lat']!),
+                            "destLng": double.parse(lastStop['lng']!),
+
+                            "departureDateTime":
+                            departureDateTime.toIso8601String(),
+
+                            "date": DateFormat('d MMM yyyy')
+                                .format(departureDateTime),
+
+                            "distance": "Not available",
+                            "duration": "${hours} h ${minutes} m",
+
+                            "weather": "Route weather saved",
+                            "status": overallStatus,
+                          });
+
+                          Get.snackbar(
+                            "Journey Saved",
+                            "Route added to your Saved Journeys!",
+                            snackPosition: SnackPosition.BOTTOM,
+                            backgroundColor: AppColors.pureWhite,
+                            colorText: AppColors.ink,
+                          );
+                          // Navigate to Saved Journeys
+                          Get.off(() => const SavedJourneys());
+
+                        } catch (e) {
+                          debugPrint("Save journey error: $e");
+
+                          Get.snackbar(
+                            "Error",
+                            "Could not save journey. Please try again.",
+                            snackPosition: SnackPosition.BOTTOM,
+                          );
+                        }
+                      },
                     ),
                   ),
                 ],
@@ -338,18 +594,17 @@ Widget overall_summaryCard(
   if (selectedStatus == "suitable") {
 
     statusColor = AppColors.green;
-    backgroundColor =
-        AppColors.green.withValues(alpha: 0.12);
+    backgroundColor = AppColors.soft_green;
     statusIcon = Icons.check_circle_outline;
     statusBorderColor = AppColors.green;
 
   } else if (selectedStatus == "unfavourable") {
 
-    statusColor = AppColors.red;
+    statusColor = AppColors.darkRed;
     backgroundColor =
-        AppColors.red.withValues(alpha: 0.12);
+        AppColors.SoftRed;
     statusIcon = Icons.cancel_outlined;
-    statusBorderColor = AppColors.red;
+    statusBorderColor = AppColors.darkRed;
 
   } else {
 
@@ -479,7 +734,7 @@ Widget overall_summaryCard(
             Expanded(
               child: _statusLegend(
                 "Unfavourable",
-                AppColors.red,
+                AppColors.darkRed,
                 selectedStatus == "unfavourable",
               ),
             ),
@@ -582,7 +837,7 @@ Widget placesToWatchCard({
   if (selectedStatus == "unfavourable" ||
       selectedStatus == "unfavorable") {
 
-    statusColor = AppColors.red;
+    statusColor = AppColors.darkRed;
     statusBackground = AppColors.light_red;
 
   } else {
@@ -763,11 +1018,6 @@ Widget placesToWatchCard({
 
                 children: [
 
-                  Icon(
-                    Icons.check,
-                    size: 17,
-                    color: AppColors.green,
-                  ),
 
                   Expanded(
                     child: Text(
@@ -788,35 +1038,51 @@ Widget placesToWatchCard({
     ),
   );
 }
-
-Widget preparation_card(String Icon, String Title, String Info){
+Widget preparation_card(String Icon, String Title, String Info) {
   return Container(
-    width: 145.w,
-    height: 190.h,
-    padding: EdgeInsets.all(14),
-    decoration: BoxDecoration(color: AppColors.pureWhite,
-        border: Border.all(color: AppColors.border_grey),
-        borderRadius: BorderRadius.circular(22.r)),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.start,spacing: 4,
+    width: double.infinity,
+    padding: EdgeInsets.all(14.w),
+    decoration: BoxDecoration(
+      color: AppColors.pureWhite,
+      border: Border.all(color: AppColors.border_grey),
+      borderRadius: BorderRadius.circular(22.r),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Container(width: 40.w,height: 40.h,
-          padding: EdgeInsets.all(5),
-          decoration: BoxDecoration(color: AppColors.veryLightBlue, borderRadius: BorderRadius.circular(12.r)),
-          child: Image.asset(Icon, scale: 2,),
-        ),
-        Text(Title,style: TextStyle(
-          fontSize: 14.sp,
-          fontWeight: FontWeight.w900,
-          color: AppColors.ink,
-        ),
+        Container(
+          width: 40.w,
+          height: 40.h,
+          padding: EdgeInsets.all(5.w),
+          decoration: BoxDecoration(
+            color: AppColors.veryLightBlue,
+            borderRadius: BorderRadius.circular(12.r),
+          ),
+          child: Image.asset(Icon, fit: BoxFit.contain),
         ),
 
-        Expanded(
-          child: Text(Info, style: TextStyle(
-            fontSize: 13.sp,
-            fontWeight: FontWeight.w500,
+        SizedBox(height: 8.h),
+
+        Text(
+          Title,
+          style: TextStyle(
+            fontSize: 14.sp,
+            fontWeight: FontWeight.w900,
             color: AppColors.ink,
           ),
+        ),
+
+        SizedBox(height: 6.h),
+
+        Text(
+          Info,
+          softWrap: true,
+          style: TextStyle(
+            fontSize: 13.sp,
+            height: 1.4,
+            fontWeight: FontWeight.w500,
+            color: AppColors.ink,
           ),
         ),
       ],

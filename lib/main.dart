@@ -32,6 +32,7 @@ import 'package:trip_cast/view/screens/main_screens/bottom_nav_screens/saved_jou
 import 'package:trip_cast/view/screens/main_screens/splash_screen.dart';
 import 'package:trip_cast/view/screens/main_screens/stop_forecast.dart';
 import 'dart:ui' as ui;
+import 'controller/weather_controller.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
@@ -47,7 +48,7 @@ Future<void> main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
-  await setupFCM();
+
 
   runApp(const MyApp());
 }
@@ -89,6 +90,9 @@ class MyApp extends StatelessWidget {
         return GetMaterialApp(
           debugShowCheckedModeBanner: false,
           title: 'Trip Cast App',
+          initialBinding: BindingsBuilder(() {
+            Get.put(WeatherController(), permanent: true);
+          }),
           theme: ThemeData(
             textTheme: GoogleFonts.plusJakartaSansTextTheme(),
 

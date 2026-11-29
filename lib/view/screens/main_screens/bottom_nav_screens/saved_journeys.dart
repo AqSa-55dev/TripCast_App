@@ -10,6 +10,7 @@ import '../../../components/custom_button.dart';
 import '../../../components/custom_scaffold.dart';
 import '../../../components/custom_small_circle_button.dart';
 import '../../../components/custom_status_badge.dart';
+import '../journey_map.dart';
 import '../weather_on_route.dart';
 
 class SavedJourneys extends StatefulWidget {
@@ -262,35 +263,30 @@ class _SavedJourneysState extends State<SavedJourneys> {
                   buttonColor: AppColors.primary,
                   TextColor: AppColors.pureWhite,
                   borderRadius: BorderRadius.circular(25.r),
+
                   onButtonTap: () {
+                    final departureDateTime = DateTime.tryParse(
+                      item['departureDateTime']?.toString() ?? '',
+                    ) ??
+                        DateTime.now();
+
                     Get.to(
-                      () => WeatherOnRoute(
+                          () => JourneyMap(
                         startingLocation: Result(
-                          name: item['from'] ?? "Lahore",
-                          latitude: item['startLat'] ?? 31.5204,
-                          longitude: item['startLng'] ?? 74.3587,
+                          name: item['from'] ?? 'Lahore',
+                          latitude: (item['startLat'] as num?)?.toDouble() ?? 31.5204,
+                          longitude: (item['startLng'] as num?)?.toDouble() ?? 74.3587,
                         ),
                         destination: Result(
-                          name: item['to'] ?? "Islamabad",
-                          latitude: item['destLat'] ?? 33.6844,
-                          longitude: item['destLng'] ?? 73.0479,
+                          name: item['to'] ?? 'Islamabad',
+                          latitude: (item['destLat'] as num?)?.toDouble() ?? 33.6844,
+                          longitude: (item['destLng'] as num?)?.toDouble() ?? 73.0479,
                         ),
-                        departureDateTime: DateTime.now(),
-                        distance: item['distance'] ?? "380 km",
-                        duration: item['duration'] ?? "4 h 45 m",
-                        weatherPoints: [
-                          Position(
-                            item['startLng'] ?? 74.3587,
-                            item['startLat'] ?? 31.5204,
-                          ),
-                          Position(
-                            item['destLng'] ?? 73.0479,
-                            item['destLat'] ?? 33.6844,
-                          ),
-                        ],
+                        departureDateTime: departureDateTime,
                       ),
                     );
                   },
+
                 ),
               ),
 

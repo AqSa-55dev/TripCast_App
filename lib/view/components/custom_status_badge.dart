@@ -13,24 +13,41 @@ class CustomStatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Check which status is passed (Suitable, Caution, Unfavorable)
-    bool isSuitable = status.toLowerCase() == "suitable";
-    bool isUnfavorable = status.toLowerCase() == "unfavorable";
+    final normalizedStatus = status.trim().toLowerCase();
+
+    bool isSuitable = normalizedStatus == "suitable";
+
+    bool isUnfavorable =
+        normalizedStatus == "unfavorable" ||
+            normalizedStatus == "unfavourable";
+
+    String displayStatus = isSuitable
+        ? "Suitable"
+        : (isUnfavorable ? "Unfavourable" : "Caution");
 
     Color bgColor = isSuitable
         ? AppColors.soft_green
-        : (isUnfavorable ? AppColors.light_red : AppColors.caution_yellow);
+        : (isUnfavorable
+        ? AppColors.light_red
+        : AppColors.caution_yellow);
 
     Color textColor = isSuitable
         ? AppColors.green
-        : (isUnfavorable ? AppColors.red : AppColors.orange);
+        : (isUnfavorable
+        ? AppColors.red
+        : AppColors.orange);
 
     IconData icon = isSuitable
         ? Icons.check_circle_outline
-        : (isUnfavorable ? Icons.error_outline : Icons.warning_amber_outlined);
+        : (isUnfavorable
+        ? Icons.error_outline
+        : Icons.warning_amber_outlined);
 
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
+      padding: EdgeInsets.symmetric(
+        horizontal: 10.w,
+        vertical: 6.h,
+      ),
       decoration: BoxDecoration(
         color: bgColor,
         borderRadius: BorderRadius.circular(15.r),
@@ -41,7 +58,7 @@ class CustomStatusBadge extends StatelessWidget {
           Icon(icon, color: textColor, size: 14.sp),
           SizedBox(width: 4.w),
           Text(
-            status,
+            displayStatus,
             style: TextStyle(
               color: textColor,
               fontSize: 12.sp,
@@ -53,4 +70,3 @@ class CustomStatusBadge extends StatelessWidget {
     );
   }
 }
-

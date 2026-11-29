@@ -7,7 +7,7 @@ class GeminiService {
   static const String _apiKey = String.fromEnvironment(
     'GEMINI_API_KEY',
   );
-
+  static bool get isApiKeyAvailable => _apiKey.isNotEmpty;
   static const String _model = 'gemini-3.5-flash-lite';
 
   static const String _baseUrl =
@@ -44,35 +44,46 @@ The following JSON contains the journey details, route checkpoints and weather f
 
 ${jsonEncode(weatherData)}
 
+
+
 ==================================================
 TASK 1: OVERALL JOURNEY ASSESSMENT
 ==================================================
 
-Analyse the weather conditions across the entire route.
 
-Generate:
+CLASSIFY THE OVERALL JOURNEY USING THE MOST SEVERE CONDITIONS
+FOUND AT ANY CHECKPOINT.
 
-1. overall_status: Must be exactly one of:
-   - "Suitable"
-   - "Caution"
-   - "Unfavorable"
+1. SUITABLE:
+- Generally clear, partly cloudy, or overcast conditions.
+- Light drizzle or occasional light rain.
+- Good visibility (above 5,000 metres).
+- No significant driving hazards.
 
-2. overall_summary: Write a natural, concise explanation of the expected weather throughout the journey.
+2. CAUTION:
+- Moderate drizzle or rain.
+- Visibility between 3,001 and 5,000 metres.
+- High precipitation probability with otherwise manageable conditions.
+- Conditions require additional driving precautions.
 
-Explain:
-   - How weather changes along the route.
-   - Which section has the most concerning conditions.
-   - Whether the journey requires extra precautions.
+3. UNFAVORABLE:
+- Heavy or very heavy rainfall.
+- Thunderstorms or severe weather.
+- Visibility of 3,000 metres or less at any checkpoint.
+- Dangerous wind conditions.
+- Any combination of weather conditions that creates
+  significant driving risks.
 
-Maximum 45 words.
-
-Assessment guidelines:
-
-- Suitable: No significant weather-related concerns based on the supplied forecast.
-- Caution: Moderate rain, heat, wind or other conditions that require additional preparation.
-- Unfavorable: Severe or particularly concerning weather conditions that may significantly affect travel.
-
-Consider the entire journey, not just the starting or destination location.
+IMPORTANT CLASSIFICATION PRIORITY:
+- Evaluate every checkpoint individually.
+- Use the most severe condition, not the average weather.
+- If visibility is 3,000 metres or less at even ONE checkpoint,
+  the overall journey MUST be Unfavorable.
+- Weather code 55 represents dense drizzle. Consider its
+  severity together with visibility and other conditions.
+- Never interpret precipitation probability as rainfall intensity.
+- Do not classify a journey as Suitable or Caution when
+  an Unfavorable condition is present.
 
 ==================================================
 TASK 2: PLACES TO WATCH
@@ -433,6 +444,8 @@ Return valid JSON only.
             '${response.body}',
       );
     }
+    print('========== GEMINI RAW RESPONSE ==========');
+    print(response.body);
 
     // Decode Gemini response
     final responseData = jsonDecode(response.body);
@@ -458,6 +471,8 @@ Return valid JSON only.
 
     // Convert generated JSON into Dart Map
     final result = jsonDecode(generatedText);
+    print('========== GEMINI GENERATED JSON ==========');
+    print(const JsonEncoder.withIndent('  ').convert(result));
 
     if (result is! Map<String, dynamic>) {
       throw Exception('Gemini returned an invalid JSON structure.');

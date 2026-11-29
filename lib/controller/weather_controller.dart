@@ -1,8 +1,11 @@
 
 import 'dart:convert';
+
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
+import 'package:geolocator/geolocator.dart' as geo;
+
 import '../model/city_search_model.dart';
 import '../model/weather_model.dart';
 import '../services/api_services/api_endpoints.dart';
@@ -18,6 +21,17 @@ class WeatherController extends GetxController {
       <Map<String, String>>[].obs;
 
   WeatherModel responseModel = WeatherModel();
+
+  // Current location weather
+  Rxn<WeatherModel> currentLocationWeather = Rxn<WeatherModel>();
+
+  RxString currentLocationName = 'Your location'.obs;
+
+  RxBool isCurrentLocationLoading = false.obs;
+
+  // --------------------------------------------------
+  // EXISTING ROUTE WEATHER METHOD
+  // --------------------------------------------------
 
   Future<void> getRouteWeather({
     required Result startingLocation,
@@ -53,6 +67,9 @@ class WeatherController extends GetxController {
         "lng": destination.longitude ?? 73.0479,
       });
 
+      print('getRouteWeather called');
+      print('Weather points received: ${weatherPoints.length}');
+
       final int totalMinutes = _parseDurationMinutes(duration);
       final int totalStops = allPoints.length;
 
@@ -83,6 +100,12 @@ class WeatherController extends GetxController {
           );
         }
 
+        print('Processing point ${i + 1}/$totalStops');
+        print('Location: $cityName');
+        print('Latitude: $lat, Longitude: $lng');
+
+        print('Fetching weather API...');
+
         final responseFromApi = await ApiServices().getMethod(
           ApiEndpoints.getWeatherForecastUrl(
             latitude: lat,
@@ -90,17 +113,34 @@ class WeatherController extends GetxController {
           ),
         );
 
+        print('API response received for point ${i + 1}');
+
+        print('Response: ${responseFromApi.substring(
+          0,
+          responseFromApi.length > 200
+              ? 200
+              : responseFromApi.length,
+        )}');
+
+        print('Parsing weather data...');
+
         responseModel = WeatherModel.fromJson(
           jsonDecode(responseFromApi),
         );
+
+        print('Weather parsed successfully for point ${i + 1}');
 
         dynamicRouteStops.add({
           "city": cityName,
           "time": arrivalTime,
           "arrivalDateTime": arrivalDt.toIso8601String(),
+          "lat": lat.toString(),
+          "lng": lng.toString(),
         });
 
         listOfStopsWeather.add(responseModel);
+
+        print('Weather cards fetched: ${listOfStopsWeather.length}');
       }
 
       isLoading.value = false;
@@ -109,6 +149,99 @@ class WeatherController extends GetxController {
       Get.snackbar("Error", e.toString());
     }
   }
+
+  // --------------------------------------------------
+  // CURRENT LOCATION WEATHER METHOD
+  // --------------------------------------------------
+
+  Future<void> getCurrentLocationWeather() async {
+    try {
+      isCurrentLocationLoading.value = true;
+
+      // Check whether location services are enabled
+      bool serviceEnabled =
+      await geo.Geolocator.isLocationServiceEnabled();
+
+      if (!serviceEnabled) {
+        Get.snackbar(
+          "Location Disabled",
+          "Please enable your device location.",
+        );
+        return;
+      }
+
+      // Check location permission
+      geo.LocationPermission permission =
+      await geo.Geolocator.checkPermission();
+
+      if (permission == geo.LocationPermission.denied) {
+        permission = await geo.Geolocator.requestPermission();
+      }
+
+      if (permission == geo.LocationPermission.denied ||
+          permission == geo.LocationPermission.deniedForever) {
+        Get.snackbar(
+          "Permission Required",
+          "Allow location access to see your local weather.",
+        );
+        return;
+      }
+
+      // Get current GPS coordinates
+      geo.Position position =
+      await geo.Geolocator.getCurrentPosition(
+        locationSettings: const geo.LocationSettings(
+          accuracy: geo.LocationAccuracy.medium,
+        ),
+      );
+
+      final double lat = position.latitude;
+      final double lng = position.longitude;
+
+      print('Current location latitude: $lat');
+      print('Current location longitude: $lng');
+
+      // Fetch current location weather
+      final response = await ApiServices().getMethod(
+        ApiEndpoints.getWeatherForecastUrl(
+          latitude: lat,
+          longitude: lng,
+        ),
+      );
+
+      currentLocationWeather.value = WeatherModel.fromJson(
+        jsonDecode(response),
+      );
+
+      print('Current location weather fetched successfully');
+
+      // Get city name using existing Mapbox reverse geocoding
+      try {
+        currentLocationName.value = await _getCityName(
+          lat,
+          lng,
+          fallback: 'Your location',
+        );
+
+        print('Current location city: ${currentLocationName.value}');
+      } catch (e) {
+        print("City name error: $e");
+      }
+    } catch (e) {
+      print("Current location weather error: $e");
+
+      Get.snackbar(
+        "Weather Error",
+        "Unable to fetch your current weather.",
+      );
+    } finally {
+      isCurrentLocationLoading.value = false;
+    }
+  }
+
+  // --------------------------------------------------
+  // EXISTING MAPBOX REVERSE GEOCODING METHOD
+  // --------------------------------------------------
 
   Future<String> _getCityName(
       double lat,
@@ -130,10 +263,16 @@ class WeatherController extends GetxController {
       if (features != null && features.isNotEmpty) {
         return features.first['text'] ?? fallback;
       }
-    } catch (_) {}
+    } catch (e) {
+      print('Reverse geocoding error: $e');
+    }
 
     return fallback;
   }
+
+  // --------------------------------------------------
+  // EXISTING DURATION HELPER
+  // --------------------------------------------------
 
   int _parseDurationMinutes(String duration) {
     int totalMinutes = 0;

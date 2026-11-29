@@ -114,7 +114,7 @@ class _LoginSignupScreenState extends State<LoginSignupScreen> {
                         child: InkWell(onTap: (){Get.to(()=>ForgotPasswordScreen());},
                             child: Text("Forgot Password?", style:  TextStyle(fontSize: 14.sp, fontWeight: FontWeight(900), color: AppColors.primary),))),
                     10.verticalSpace,
-                    Custombutton(buttonText: "Login", buttonColor: AppColors.primary, TextColor: AppColors.pureWhite, showBoxShadow: true,
+                    Custombutton(buttonText: "Login", buttonColor: AppColors.primary, TextColor: AppColors.pureWhite, showBoxShadow: true,borderRadius: BorderRadius.circular(27.r),
                     onButtonTap: (){FirebaseAuthServices().loginWithEmailAndPassword(emailAddress: emailController.text, password: passwordController.text);},),
                     Row(
                       children: [Expanded(
@@ -134,7 +134,7 @@ class _LoginSignupScreenState extends State<LoginSignupScreen> {
                             endIndent: 15,),
                         )],
                     ),
-                    Custombutton(buttonText: "Continue with Google", buttonColor: AppColors.pureWhite, TextColor: AppColors.ink),
+                    Custombutton(buttonText: "Continue with Google", borderRadius: BorderRadius.circular(27.r),buttonColor: AppColors.pureWhite, TextColor: AppColors.ink),
                   ],
                 ): Column(spacing: 5, crossAxisAlignment: CrossAxisAlignment.start,mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -148,7 +148,7 @@ class _LoginSignupScreenState extends State<LoginSignupScreen> {
                         isObscure: isPasswordHidden, Controller: passwordController),
 
                     10.verticalSpace,
-                    Custombutton(buttonText: "Create account", buttonColor: AppColors.primary, TextColor: AppColors.pureWhite, showBoxShadow: true,
+                    Custombutton(buttonText: "Create account", borderRadius: BorderRadius.circular(27.r),buttonColor: AppColors.primary, TextColor: AppColors.pureWhite, showBoxShadow: true,
                     onButtonTap: (){
                       FirebaseAuthServices().signupWithEmailAndPassword(name: nameController.text, emailAddress: emailController.text, password: passwordController.text);
                     },),
@@ -170,7 +170,7 @@ class _LoginSignupScreenState extends State<LoginSignupScreen> {
                             endIndent: 15,),
                         )],
                     ),
-                    Custombutton(buttonText: "Continue with Google", buttonColor: AppColors.pureWhite, TextColor: AppColors.ink),
+                    Custombutton(buttonText: "Continue with Google", borderRadius: BorderRadius.circular(27.r),buttonColor: AppColors.pureWhite, TextColor: AppColors.ink),
                   ],
                 )
               ],
