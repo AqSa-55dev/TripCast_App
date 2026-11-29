@@ -272,6 +272,7 @@ class _SavedJourneysState extends State<SavedJourneys> {
 
                     Get.to(
                           () => JourneyMap(
+                            historyId: item['id'].toString(),
                         startingLocation: Result(
                           name: item['from'] ?? 'Lahore',
                           latitude: (item['startLat'] as num?)?.toDouble() ?? 31.5204,

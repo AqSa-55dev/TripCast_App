@@ -30,6 +30,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
   dynamic destination = "Islamabad";
 
 
+
   String _formatDateLabel(DateTime date) {
     final now = DateTime.now();
     if (date.year == now.year &&
@@ -378,7 +379,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
               final Result toPlace = destination as Result;
 
               // Save generated journey to Journey History
-              await historyController.addHistory({
+final String historyId = await historyController.addHistory({
                 "from": fromPlace.name ?? "Starting point",
                 "startLat": fromPlace.latitude ?? 31.5204,
                 "startLng": fromPlace.longitude ?? 74.3587,
@@ -389,6 +390,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 "month": DateFormat('MMMM yyyy')
                     .format(departureDateTime)
                     .toUpperCase(),
+                "departureDateTime": departureDateTime.toIso8601String(),
                 "distance": "",
                 "duration": "",
                 "weather": "Checked route",
@@ -400,6 +402,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   startingLocation: startingLocation,
                   destination: destination,
                   departureDateTime: departureDateTime,
+                  historyId: historyId,
                 ),
               );
             },),

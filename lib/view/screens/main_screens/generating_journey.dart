@@ -13,12 +13,13 @@ class GeneratingJourney extends StatefulWidget {
   final Result startingLocation;
   final Result destination;
   final DateTime departureDateTime;
+  final String historyId;
 
   const GeneratingJourney({
     super.key,
     required this.startingLocation,
     required this.destination,
-    required this.departureDateTime,
+    required this.departureDateTime, required this.historyId,
   });
 
   @override
@@ -249,6 +250,7 @@ class _GeneratingJourneyState extends State<GeneratingJourney> {
                 buttonColor:
                     isReady ? AppColors.primary : AppColors.muted_grey,
                 TextColor: AppColors.pureWhite,
+                borderRadius: BorderRadius.circular(27.r),
                 onButtonTap: isReady
                     ? () {
                         Get.to(
@@ -256,6 +258,7 @@ class _GeneratingJourneyState extends State<GeneratingJourney> {
                             startingLocation: widget.startingLocation,
                             destination: widget.destination,
                             departureDateTime: widget.departureDateTime,
+                            historyId: widget.historyId,
                           ),
                         );
                       }

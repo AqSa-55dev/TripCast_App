@@ -28,14 +28,27 @@ class NotificationService {
     required String title,
     required String body,
     String type = 'general',
+    String priority = 'medium',
+    String? location,
+    String trigger = 'immediate',
   }) async {
     await _notificationsRef.add({
       'title': title,
       'body': body,
       'type': type,
+      'priority': priority,
+      'location': location,
+      'trigger': trigger,
       'isRead': false,
       'createdAt': FieldValue.serverTimestamp(),
     });
+  }
+  // Get unread notification count in real time
+  Stream<int> getUnreadCount() {
+    return _notificationsRef
+        .where('isRead', isEqualTo: false)
+        .snapshots()
+        .map((snapshot) => snapshot.docs.length);
   }
 
   // Get notifications in real time

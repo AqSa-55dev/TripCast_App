@@ -10,6 +10,7 @@ import 'package:trip_cast/view/components/custom_button.dart';
 import 'package:trip_cast/view/components/custom_status_badge.dart';
 import 'package:trip_cast/view/screens/main_screens/weather_on_route.dart';
 
+import '../../../controller/journey_history_controller.dart';
 import '../../../controller/map_controller.dart';
 import '../../../controller/recommendation_controller.dart';
 import '../../../controller/saved_journeys_controller.dart';
@@ -23,12 +24,13 @@ class JourneyMap extends StatefulWidget {
   final Result startingLocation;
   final Result destination;
   final DateTime departureDateTime;
+  final String? historyId;
 
   const JourneyMap({
     super.key,
     required this.startingLocation,
     required this.destination,
-    required this.departureDateTime,
+    required this.departureDateTime, this.historyId,
   });
 
   @override
@@ -42,6 +44,7 @@ class _JourneyMapState extends State<JourneyMap> {
   late SavedJourneysController savedJourneysController;
   late WeatherController weatherController;
   late RecommendationController recommendationController;
+  late JourneyHistoryController historyController;
 
   bool isSaved = false;
 
@@ -71,6 +74,9 @@ class _JourneyMapState extends State<JourneyMap> {
       widget.startingLocation.name ?? 'Starting point',
       widget.destination.name ?? 'Destination',
     );
+    historyController = Get.isRegistered<JourneyHistoryController>()
+        ? Get.find<JourneyHistoryController>()
+        : Get.put(JourneyHistoryController());
 
     journeyController = Get.put(
       JourneyMapController(
@@ -868,7 +874,16 @@ class _JourneyMapState extends State<JourneyMap> {
     try {
       await journeyController.fetchRoute();
       // Load weather for all route stops before displaying the markers
-      try {
+      try { // Update history only if this journey was opened from Journey History
+        if (widget.historyId != null) {
+          await historyController.updateHistory(
+            widget.historyId!,
+            {
+              'distance': journeyController.routeDistance.value,
+              'duration': journeyController.routeDuration.value,
+            },
+          );
+        }
         await weatherController.getRouteWeather(
           startingLocation: widget.startingLocation,
           destination: widget.destination,

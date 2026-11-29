@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
@@ -55,25 +57,58 @@ Future<void> main() async {
 }
 
 Future<void> setupFCM() async {
-  try {
-    final messaging = FirebaseMessaging.instance;
+  // Request notification permission
+  NotificationSettings settings =
+  await FirebaseMessaging.instance.requestPermission();
 
-    NotificationSettings settings =
-    await messaging.requestPermission(
-      alert: true,
-      badge: true,
-      sound: true,
-    );
-
-    debugPrint("Permission: ${settings.authorizationStatus}");
-
-    String? token = await messaging.getToken();
-
-    debugPrint("FCM Token: $token");
-
-  } catch (e) {
-    debugPrint("FCM Error: $e");
+  if (settings.authorizationStatus == AuthorizationStatus.denied) {
+    debugPrint('Notification permission denied');
+    return;
   }
+
+  // Listen for login so the token is saved after authentication.
+  FirebaseAuth.instance.authStateChanges().listen((user) async {
+    if (user == null) return;
+
+    try {
+      final token = await FirebaseMessaging.instance.getToken();
+
+      if (token != null) {
+        await FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .set({
+          'fcmToken': token,
+          'fcmTokenUpdatedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
+
+        debugPrint('FCM token saved to Firestore');
+      }
+    } catch (e) {
+      debugPrint('Error saving FCM token: $e');
+    }
+  });
+
+  // Update Firestore whenever the token changes.
+  FirebaseMessaging.instance.onTokenRefresh.listen((newToken) async {
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user == null) return;
+
+    try {
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .set({
+        'fcmToken': newToken,
+        'fcmTokenUpdatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+
+      debugPrint('Refreshed FCM token saved');
+    } catch (e) {
+      debugPrint('Error updating FCM token: $e');
+    }
+  });
 }
 
 class MyApp extends StatelessWidget {
@@ -101,7 +136,7 @@ class MyApp extends StatelessWidget {
           ),
 
 
-          home: NotificationSettingsScreen(),
+          home: SplashScreen(),
         );
       },
     );

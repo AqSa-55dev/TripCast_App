@@ -16,6 +16,7 @@ import '../../../controller/saved_journeys_controller.dart';
 import '../../../controller/weather_controller.dart';
 import '../../components/custom_button.dart';
 import '../../components/custom_scaffold.dart';
+import 'bottom_nav_screens/bottom_nav_home.dart';
 import 'bottom_nav_screens/saved_journeys.dart';
 
 class AiTravelRecommendations extends StatefulWidget {
@@ -454,6 +455,8 @@ class _AiTravelRecommendationsState
                       TextColor: AppColors.primary,
                       BorderColor: AppColors.primary,
                       borderRadius: BorderRadius.circular(26.r),
+                      onButtonTap: (){ Get.offAll(
+                            () => const BottomNavHome(initialIndex: 0),);},
                     ),
                   ),
 
@@ -543,7 +546,8 @@ class _AiTravelRecommendationsState
                             colorText: AppColors.ink,
                           );
                           // Navigate to Saved Journeys
-                          Get.off(() => const SavedJourneys());
+                          Get.offAll(
+                                () => const BottomNavHome(initialIndex: 2),);
 
                         } catch (e) {
                           debugPrint("Save journey error: $e");

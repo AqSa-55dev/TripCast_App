@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:trip_cast/view/screens/main_screens/bottom_nav_screens/profile_screen.dart' hide AppColors;
 import '../../../../utils/app_assets.dart';
 import '../../../../utils/app_colors.dart';
 import 'Explore_screen.dart';
@@ -6,7 +7,13 @@ import 'home_screen.dart';
 import 'saved_journeys.dart';
 
 class BottomNavHome extends StatefulWidget {
-  const BottomNavHome({super.key});
+  final int initialIndex;
+
+  const BottomNavHome({
+    super.key,
+    this.initialIndex = 0,
+  });
+
 
   @override
   State<BottomNavHome> createState() => _BottomNavHomeState();
@@ -14,6 +21,12 @@ class BottomNavHome extends StatefulWidget {
 
 class _BottomNavHomeState extends State<BottomNavHome> {
   int _selectedIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedIndex = widget.initialIndex;
+  }
 
   void _onItemTapped(int index) {
     setState(() {
@@ -40,19 +53,7 @@ class _BottomNavHomeState extends State<BottomNavHome> {
         },
       ),
       // Placeholder for Profile screen
-      Container(
-        color: AppColors.background,
-        child: Center(
-          child: Text(
-            "Profile Screen",
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: AppColors.ink,
-            ),
-          ),
-        ),
-      ),
+      ProfileScreen(),
     ];
 
     return Scaffold(

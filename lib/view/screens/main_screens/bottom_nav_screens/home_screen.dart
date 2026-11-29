@@ -1,8 +1,12 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:get/get_core/src/get_main.dart';
 import 'package:get/get_instance/src/extension_instance.dart';
 import 'package:get/get_navigation/src/extension_navigation.dart';
+import 'package:get/get_rx/src/rx_types/rx_types.dart';
 import 'package:get/get_state_manager/src/rx_flutter/rx_obx_widget.dart';
 import 'package:trip_cast/utils/app_assets.dart';
 import 'package:trip_cast/utils/app_colors.dart';
@@ -10,11 +14,18 @@ import 'package:trip_cast/view/components/custom_button.dart';
 import 'package:trip_cast/view/components/custom_scaffold.dart';
 import 'package:trip_cast/view/components/custom_small_circle_button.dart';
 import 'package:trip_cast/view/screens/main_screens/bottom_nav_screens/Explore_screen.dart';
+import 'package:trip_cast/view/screens/main_screens/bottom_nav_screens/profile_screen.dart';
 
+import '../../../../controller/journey_history_controller.dart';
+import '../../../../controller/saved_journeys_controller.dart';
 import '../../../../controller/weather_controller.dart';
+import '../../../../model/city_search_model.dart';
 import '../../../../services/firebase_services/notification_services.dart';
 import '../journey_history.dart';
+import '../journey_map.dart';
 import '../notifications_screen.dart';
+import '../weather_on_route.dart';
+import 'bottom_nav_home.dart';
 
 class HomeScreen extends StatefulWidget {
   final VoidCallback onExploreTap;
@@ -25,6 +36,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+
   String getWeatherCondition(int? code) {
     if (code == null) return "Unknown";
 
@@ -78,17 +90,79 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Icons.cloud_outlined;
   }
-  late final WeatherController weatherController;
 
+
+  void _openRecentJourney(Map<String, dynamic> item) {
+    final from = item['from']?.toString() ?? '';
+    final to = item['to']?.toString() ?? '';
+
+    final startLat = (item['startLat'] as num?)?.toDouble() ?? 31.5204;
+    final startLng = (item['startLng'] as num?)?.toDouble() ?? 74.3587;
+
+    final destLat = (item['destLat'] as num?)?.toDouble() ?? 33.6844;
+    final destLng = (item['destLng'] as num?)?.toDouble() ?? 73.0479;
+
+    final departureDateTime = DateTime.tryParse(
+      item['departureDateTime']?.toString() ?? '',
+    ) ??
+        DateTime.now();
+
+    Get.to(() => JourneyMap(
+      historyId: item['id'].toString(),
+      startingLocation: Result(
+        name: from,
+        latitude: startLat,
+        longitude: startLng,
+      ),
+      destination: Result(
+        name: to,
+        latitude: destLat,
+        longitude: destLng,
+      ),
+      departureDateTime: departureDateTime,
+    ));
+  }
+  Future<void> loadUserName() async {
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+
+      if (user == null) return;
+
+      final userDoc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .get();
+
+      if (userDoc.exists) {
+        userName.value = userDoc.data()?['name'] ?? 'User';
+      }
+    } catch (e) {
+      debugPrint('Error loading user name: $e');
+    }
+  }
+
+  late final WeatherController weatherController;
+  late final JourneyHistoryController historyController;
+  late final SavedJourneysController savedJourneysController;
+
+  final RxString userName = ''.obs;
   @override
   void initState() {
     super.initState();
+    loadUserName();
 
     weatherController = Get.find<WeatherController>();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       weatherController.getCurrentLocationWeather();
     });
+    historyController = Get.isRegistered<JourneyHistoryController>()
+        ? Get.find<JourneyHistoryController>()
+        : Get.put(JourneyHistoryController());
+    savedJourneysController =
+    Get.isRegistered<SavedJourneysController>()
+        ? Get.find<SavedJourneysController>()
+        : Get.put(SavedJourneysController());
   }
 
 
@@ -107,18 +181,73 @@ class _HomeScreenState extends State<HomeScreen> {
                   Column(crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                     Text("Good Morning", style: TextStyle(fontWeight: FontWeight(500), color: AppColors.muted_grey, fontSize: 13),),
-                    Text("Hiba",style: TextStyle(fontSize: 24, fontWeight: FontWeight(900), color: AppColors.ink,),),
-                  ],),
+                      Obx(() => Text(
+                        userName.value.isEmpty ? 'User' : userName.value,
+                        style: TextStyle(
+                          fontSize: 24,
+                        ),
+                      ))                  ],),
                   Row(spacing: 5,
                     children: [
-                    CustomSmallCircleButton(isIcon: true,icon:
-                        Icons.notifications_none_rounded,
-                        iconColor: AppColors.ink,
-                        size: 25,
-                      onButtonTap: (){Get.to(()=>NotificationsScreen());},
+                      StreamBuilder<int>(
+                        stream: NotificationService().getUnreadCount(),
+                        builder: (context, snapshot) {
+                          final unreadCount = snapshot.data ?? 0;
+
+                          return Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              CustomSmallCircleButton(
+                                isIcon: true,
+                                icon: Icons.notifications_none_rounded,
+                                iconColor: AppColors.ink,
+                                size: 25,
+                                onButtonTap: () {
+                                  Get.to(() => NotificationsScreen());
+                                },
+                              ),
+
+                              if (unreadCount > 0)
+                                Positioned(
+                                  top: -5,
+                                  right: -5,
+                                  child: Container(
+                                    padding: const EdgeInsets.all(4),
+                                    constraints: const BoxConstraints(
+                                      minWidth: 17,
+                                      minHeight: 17,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.red,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: Colors.white,
+                                        width: 1.5,
+                                      ),
+                                    ),
+                                    child: Center(
+                                      child: Text(
+                                        unreadCount > 9 ? '9+' : unreadCount.toString(),
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          );
+                        },
                       ),
-                    CustomSmallCircleButton(isIcon: false,text: "H",)
-      
+                      Obx(() => CustomSmallCircleButton(
+                        isIcon: false,
+                        text: userName.value.isNotEmpty
+                            ? userName.value[0].toUpperCase()
+                            : "U",
+                        onButtonTap: (){Get.to(()=>ProfileScreen());},
+                      ))
                   ],),
                 ],
               ),
@@ -401,48 +530,128 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ],
               ),
-              RecentJourneyCard(AppAssets.cloudIcon,"Lahore to Islamabad", "today", "380 km", "Rain near Jhelum"),
-              RecentJourneyCard(AppAssets.sunIcon, "Karachi to Hyderabad", "5 Nov", "165 km", "clear skies"),
 
-              Container(
-                padding: EdgeInsets.all(15),
-                width: double.infinity.w,
-                //height: 20.h,
-                decoration: BoxDecoration(color: AppColors.primarySoft_grey,borderRadius: BorderRadius.circular(24),boxShadow: [
-                  BoxShadow(
-                    color: AppColors.soft_blue.withValues(alpha: 0.12), // Light, subtle shadow
-                    blurRadius: 12, // Softness of the shadow
-                    spreadRadius: 1, // How far the shadow extends
-                    offset: const Offset(0, 4), // Moves shadow 4px down
-                  ),
-                ],),
-                child: Row(spacing: 10,mainAxisAlignment: MainAxisAlignment.start,
-                  children: [
-                    Container( padding: EdgeInsets.all(8),
-                      width: 44.w,
-                      height: 44.h,
-                      decoration:BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(14)),
-                      child: Image.asset(AppAssets.saveIcon, color: AppColors.pureWhite,scale: 2,),),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [Text("Saved Journeys", style: TextStyle(fontSize:15, fontWeight: FontWeight(1000), color: AppColors.ink,),),
-                          Text("3 routes to check again", style: TextStyle(fontSize:13, fontWeight: FontWeight(600), color: AppColors.muted_grey,),)],
+              Obx(() {
+                final recentJourneys =
+                historyController.historyList.take(2).toList();
+
+                if (recentJourneys.isEmpty) {
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 15),
+                    child: Text(
+                      "No recent journeys yet. Plan your first journey!",
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: AppColors.muted_grey,
                       ),
                     ),
+                  );
+                }
 
-                    Icon(Icons.chevron_right, color: AppColors.muted_grey,)
-                  ],
-                ),
-              ),
-              Custombutton(buttonText: "Notification button", buttonColor: AppColors.primary, TextColor: AppColors.pureWhite,
-                onButtonTap:()async{final notificationService = NotificationService();
+                return Column(spacing: 10,
+                  children: recentJourneys.map((item) {
+                    final from = item['from']?.toString() ?? 'Starting point';
+                    final to = item['to']?.toString() ?? 'Destination';
 
-                await notificationService.saveNotification(
-                  title: 'Test Notification',
-                  body: 'Your Trip Cast notification is working!',
-                  type: 'general',
-                );    debugPrint('Notification saved successfully!');
-                } ,)
+                    final date = item['date']?.toString() ?? '';
+
+                    final distance = item['distance']?.toString().isNotEmpty == true
+                        ? item['distance'].toString()
+                        : 'Distance pending';
+
+                    final weather = item['weather']?.toString() ?? 'Weather checked';
+
+
+                    return GestureDetector(
+                      onTap: () => _openRecentJourney(item),
+                      child: RecentJourneyCard(
+                        AppAssets.cloudIcon,
+                        '$from to $to',
+                        date,
+                        distance,
+                        weather,
+                      ),
+                    );
+
+                  }).toList(),
+                );
+              }),
+
+
+              Obx(() {
+                final count = savedJourneysController.savedJourneys.length;
+
+                return GestureDetector(
+                  onTap: () {
+                    Get.offAll(() => const BottomNavHome(initialIndex: 2));
+                  },
+                  child: Container(
+                    padding: EdgeInsets.all(15),
+                    width: double.infinity.w,
+                    decoration: BoxDecoration(
+                      color: AppColors.primarySoft_grey,
+                      borderRadius: BorderRadius.circular(24),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.soft_blue.withValues(alpha: 0.12),
+                          blurRadius: 12,
+                          spreadRadius: 1,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      spacing: 10,
+                      mainAxisAlignment: MainAxisAlignment.start,
+                      children: [
+                        Container(
+                          padding: EdgeInsets.all(8),
+                          width: 44.w,
+                          height: 44.h,
+                          decoration: BoxDecoration(
+                            color: AppColors.primary,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Image.asset(
+                            AppAssets.saveIcon,
+                            color: AppColors.pureWhite,
+                            scale: 2,
+                          ),
+                        ),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                "Saved Journeys",
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight(1000),
+                                  color: AppColors.ink,
+                                ),
+                              ),
+                              Text(
+                                "$count ${count == 1 ? 'route' : 'routes'} saved",
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight(600),
+                                  color: AppColors.muted_grey,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(
+                          Icons.chevron_right,
+                          color: AppColors.muted_grey,
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }),
+
+
       
             ],
           ),
