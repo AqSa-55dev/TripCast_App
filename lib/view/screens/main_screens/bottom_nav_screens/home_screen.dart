@@ -13,6 +13,7 @@ import 'package:trip_cast/view/screens/main_screens/bottom_nav_screens/Explore_s
 
 import '../../../../controller/weather_controller.dart';
 import '../../../../services/firebase_services/notification_services.dart';
+import '../journey_history.dart';
 import '../notifications_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -392,7 +393,12 @@ class _HomeScreenState extends State<HomeScreen> {
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text("Recent journeys",style: TextStyle(fontSize:18, fontWeight: FontWeight(900), color: AppColors.ink,),),
-                  Text("View all",style: TextStyle(fontSize:14, fontWeight: FontWeight(800), color: AppColors.primary,),),
+                  InkWell(
+                    onTap: () {
+                      Get.to(() => const JourneyHistory());
+                    },
+                    child: Text("View all",style: TextStyle(fontSize:14, fontWeight: FontWeight(800), color: AppColors.primary,),),
+                  ),
                 ],
               ),
               RecentJourneyCard(AppAssets.cloudIcon,"Lahore to Islamabad", "today", "380 km", "Rain near Jhelum"),

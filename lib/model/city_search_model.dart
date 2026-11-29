@@ -1,7 +1,7 @@
 
 class CitySearchModel {
   final List<Result>? results;
-  final double? generationtimeMs;
+  final double? generationtimeMs; //kitni der mein response aaya
   
 
 

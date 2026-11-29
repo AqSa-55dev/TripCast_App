@@ -79,6 +79,7 @@ class WeatherController extends GetxController {
         final double lat = point['lat'];
         final double lng = point['lng'];
 
+      //Har stop pe arrival time calculate karny k liye
         final int offsetMinutes = totalStops > 1
             ? (totalMinutes * i / (totalStops - 1)).round()
             : 0;
@@ -91,7 +92,7 @@ class WeatherController extends GetxController {
         DateFormat('h:mm a').format(arrivalDt);
 
         String cityName = point['name'];
-
+        //Beech ke stops ka naam nahi hota, to reverse geocoding se find karny k liye
         if (cityName.isEmpty) {
           cityName = await _getCityName(
             lat,
