@@ -14,6 +14,7 @@ class BottomNavHome extends StatefulWidget {
 
 class _BottomNavHomeState extends State<BottomNavHome> {
   int _selectedIndex = 0;
+
   void _onItemTapped(int index) {
     setState(() {
       _selectedIndex = index;
@@ -53,6 +54,7 @@ class _BottomNavHomeState extends State<BottomNavHome> {
         ),
       ),
     ];
+
     return Scaffold(
       backgroundColor: AppColors.pureWhite,
       body: IndexedStack(
@@ -87,4 +89,3 @@ class _BottomNavHomeState extends State<BottomNavHome> {
     );
   }
 }
-

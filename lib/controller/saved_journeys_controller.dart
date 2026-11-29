@@ -14,7 +14,7 @@ class SavedJourneysController extends GetxController {
     loadSavedJourneys();
   }
 
-  // 1. Load saved journeys from LocalStorage (GetStorage)
+  //  Load saved journeys from LocalStorage (GetStorage)
   void loadSavedJourneys() {
     try {
       final data = LocalStorage.getData(key: storageKey);
@@ -31,29 +31,26 @@ class SavedJourneysController extends GetxController {
     }
   }
 
-  // 2. Save a journey to LocalStorage
+  //  Save a journey to LocalStorage
   Future<void> saveJourney(Map<String, dynamic> journey) async {
-    // Check if route already exists
+    // Check if route already exists, Dublicate check
     int existingIndex = savedJourneys.indexWhere(
       (item) => item['from'] == journey['from'] && item['to'] == journey['to'],
     );
 
     if (existingIndex >= 0) {
-      // Update existing journey
-      savedJourneys[existingIndex] = journey;
+      savedJourneys[existingIndex] = journey; // Update existing route
     } else {
-      // Add new journey at top of list
-      savedJourneys.insert(0, journey);
+      savedJourneys.insert(0, journey); // Insert new route
     }
 
-    // Persist to GetStorage
     await LocalStorage.saveData(
       key: storageKey,
       value: savedJourneys.toList(),
     );
   }
 
-  // 3. Delete a journey by index
+  //  Delete a journey from LocalStorage
   Future<void> deleteJourney(int index) async {
     if (index >= 0 && index < savedJourneys.length) {
       savedJourneys.removeAt(index);
@@ -64,7 +61,7 @@ class SavedJourneysController extends GetxController {
     }
   }
 
-  // 4. Check if a route is already saved
+  // Check if a route is already saved
   bool isJourneySaved(String from, String to) {
     return savedJourneys.any(
       (item) => item['from'] == from && item['to'] == to,

@@ -24,9 +24,9 @@ class ApiEndpoints {
         "&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max"
         "&forecast_days=16"
         "&timezone=auto";
-  }
+  } //current + hourly + daily weather data, 16 din tak, auto timezone
 
-  // Reverse geocoding for intermediate route stops
+  // Reverse geocoding for intermediate route stops, GPS coordinates se city name find karne ka Mapbox URL.
   static String reverseGeocodeUrl({
     required double latitude,
     required double longitude,

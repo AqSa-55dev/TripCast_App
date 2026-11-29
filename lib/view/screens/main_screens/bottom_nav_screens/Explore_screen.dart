@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:get/get_core/src/get_main.dart';
-import 'package:get/get_instance/src/extension_instance.dart';
-import 'package:get/get_navigation/src/extension_navigation.dart';
-import 'package:get/get_state_manager/src/rx_flutter/rx_obx_widget.dart';
+import 'package:get/get.dart';
+import 'package:intl/intl.dart';
 import 'package:trip_cast/utils/app_colors.dart';
 import 'package:trip_cast/view/components/custom_scaffold.dart';
 import 'package:trip_cast/view/screens/main_screens/choose_location.dart';
 
 import '../../../../controller/date_time_controller.dart';
+import '../../../../controller/journey_history_controller.dart';
 import '../../../../model/city_search_model.dart';
 import '../../../../utils/app_assets.dart';
 import '../../../components/custom_button.dart';
@@ -25,8 +24,20 @@ class ExploreScreen extends StatefulWidget {
 class _ExploreScreenState extends State<ExploreScreen> {
 
   final DateTimeController controller = Get.put(DateTimeController());
+  final JourneyHistoryController historyController =
+      Get.put(JourneyHistoryController());
   dynamic startingLocation = "Lahore";
   dynamic destination = "Islamabad";
+
+  String _formatDateLabel(DateTime date) {
+    final now = DateTime.now();
+    if (date.year == now.year &&
+        date.month == now.month &&
+        date.day == now.day) {
+      return "Today";
+    }
+    return DateFormat('d MMM').format(date);
+  }
 
   Future<void> chooseLocation(bool isStartingLocation) async {
     final selectedPlace = await Get.to(() => const ChooseLocation());
@@ -320,7 +331,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
             buttonColor: AppColors.primary,
             TextColor: AppColors.pureWhite,
             showBoxShadow: true,
-            onButtonTap: () {
+            onButtonTap: () async {
               if (startingLocation is! Result ||
                   destination is! Result) {
                 Get.snackbar(
@@ -348,6 +359,27 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 selectedTime.hour,
                 selectedTime.minute,
               );
+
+              final Result fromPlace = startingLocation as Result;
+              final Result toPlace = destination as Result;
+
+              // Save generated journey to Journey History
+              await historyController.addHistory({
+                "from": fromPlace.name ?? "Starting point",
+                "startLat": fromPlace.latitude ?? 31.5204,
+                "startLng": fromPlace.longitude ?? 74.3587,
+                "to": toPlace.name ?? "Destination",
+                "destLat": toPlace.latitude ?? 33.6844,
+                "destLng": toPlace.longitude ?? 73.0479,
+                "date": _formatDateLabel(departureDateTime),
+                "month": DateFormat('MMMM yyyy')
+                    .format(departureDateTime)
+                    .toUpperCase(),
+                "distance": "",
+                "duration": "",
+                "weather": "Checked route",
+                "status": "Caution",
+              });
 
               Get.to(
                     () => GeneratingJourney(
