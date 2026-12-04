@@ -131,10 +131,8 @@ class MyApp extends StatelessWidget {
           }),
           theme: ThemeData(
             textTheme: GoogleFonts.plusJakartaSansTextTheme(),
-
             colorScheme: .fromSeed(seedColor: Colors.deepPurple),
           ),
-
 
           home: SplashScreen(),
         );
