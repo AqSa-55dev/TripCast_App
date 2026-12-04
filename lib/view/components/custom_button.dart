@@ -11,7 +11,7 @@ class Custombutton extends StatelessWidget {
   final Color? BorderColor;
   final BorderRadiusGeometry? borderRadius;
   final double? fontSize;
-  final bool isLoading;
+  final bool? isLoading;
   final void Function()? onButtonTap;
 
   const Custombutton({
@@ -24,14 +24,14 @@ class Custombutton extends StatelessWidget {
     this.BorderColor,
     this.borderRadius,
     this.fontSize,
-    this.isLoading = false,
+    this.isLoading,
   });
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
       borderRadius: borderRadius as BorderRadius?, // Keeps ripple effect inside rounded corners
-      onTap: isLoading ? null : onButtonTap,
+      onTap: isLoading == true ? null : onButtonTap,
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 5.h), // Prevents text from touching borders
         height: 48.h,
@@ -54,7 +54,7 @@ class Custombutton extends StatelessWidget {
           ],
         ),
         child: Center(
-          child: isLoading
+          child: isLoading == true
               ? SizedBox(
                   height: 22.h,
                   width: 22.w,

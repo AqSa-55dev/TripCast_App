@@ -38,24 +38,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   bool isLoading = false;
 
-  Future<void> _onPlanJourneyTap() async {
-    if (isLoading) return;
 
-    setState(() {
-      isLoading = true;
-    });
-
-    await Future.delayed(const Duration(milliseconds: 800));
-
-    if (!mounted) return;
-
-    setState(() {
-      isLoading = false;
-    });
-
-    debugPrint("Plan Journey button pressed");
-    widget.onExploreTap();
-  }
 
   String getWeatherCondition(int? code) {
     if (code == null) return "Unknown";
@@ -539,8 +522,16 @@ class _HomeScreenState extends State<HomeScreen> {
                       buttonColor: AppColors.primary,
                       TextColor: AppColors.pureWhite,
                       showBoxShadow: true,
-                      onButtonTap: _onPlanJourneyTap,
-                    )
+                      onButtonTap: () async {
+                        setState(() => isLoading = true);
+
+                        await Future.delayed(const Duration(milliseconds: 800));
+                        if (!mounted) return;
+
+                        setState(() => isLoading = false);
+                        widget.onExploreTap();
+                      },
+                    ),
                   ],
                 ),
               ),
