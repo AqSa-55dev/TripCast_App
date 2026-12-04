@@ -1,10 +1,10 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get_core/src/get_main.dart';
 import 'package:get/get_instance/src/extension_instance.dart';
 import 'package:get/get_navigation/src/extension_navigation.dart';
 import 'package:get/get_navigation/src/snackbar/snackbar.dart';
+import 'package:get/get_rx/src/rx_types/rx_types.dart';
 import 'package:get/get_state_manager/src/rx_flutter/rx_obx_widget.dart';
 import 'package:intl/intl.dart';
 import 'package:trip_cast/utils/app_assets.dart';
@@ -27,11 +27,12 @@ class AiTravelRecommendations extends StatefulWidget {
       _AiTravelRecommendationsState();
 }
 
-class _AiTravelRecommendationsState
-    extends State<AiTravelRecommendations> {
-  final RecommendationController controller = Get.find<RecommendationController>();
+class _AiTravelRecommendationsState extends State<AiTravelRecommendations> {
+  final RecommendationController controller = Get.find<
+      RecommendationController>();
 
-
+  final RxBool _isOpeningHome = false.obs;
+  final RxBool _isSavingJourney = false.obs;
   final WeatherController weatherController =
   Get.find<WeatherController>();
 
@@ -39,6 +40,105 @@ class _AiTravelRecommendationsState
   Get.isRegistered<SavedJourneysController>()
       ? Get.find<SavedJourneysController>()
       : Get.put(SavedJourneysController());
+
+  Future<void> _openHome() async {
+    if (_isOpeningHome.value) return;
+
+    _isOpeningHome.value = true;
+
+    try {
+      if (!mounted) return;
+
+      await Get.offAll(
+            () => const BottomNavHome(initialIndex: 0),
+      );
+    } catch (e) {
+      Get.snackbar(
+        'Unable to open home',
+        'Please try again.',
+      );
+    } finally {
+      _isOpeningHome.value = false;
+    }
+  }
+
+  Future<void> _saveJourney() async {
+    if (_isSavingJourney.value) return;
+
+    _isSavingJourney.value = true;
+
+    try {
+      final overallStatus = controller
+          .recommendations.value?['overall_status']
+          ?.toString();
+
+      if (overallStatus == null || overallStatus.isEmpty) {
+        Get.snackbar(
+          'Recommendations Unavailable',
+          'Please generate recommendations before saving.',
+        );
+        return;
+      }
+
+      final stops = weatherController.dynamicRouteStops;
+
+      if (stops.length < 2) {
+        Get.snackbar(
+          'Route Unavailable',
+          'Route information is not available.',
+        );
+        return;
+      }
+
+      final firstStop = stops.first;
+      final lastStop = stops.last;
+      final departureDateTime =
+          controller.departureDateTime ?? DateTime.now();
+
+      final firstArrival = DateTime.parse(firstStop['arrivalDateTime']!);
+      final lastArrival = DateTime.parse(lastStop['arrivalDateTime']!);
+      final duration = lastArrival.difference(firstArrival);
+
+      final hours = duration.inHours;
+      final minutes = duration.inMinutes.remainder(60);
+
+      await savedJourneysController.saveJourney({
+        'from': controller.startingLocation,
+        'startLat': double.parse(firstStop['lat']!),
+        'startLng': double.parse(firstStop['lng']!),
+        'to': controller.destination,
+        'destLat': double.parse(lastStop['lat']!),
+        'destLng': double.parse(lastStop['lng']!),
+        'departureDateTime': departureDateTime.toIso8601String(),
+        'date': DateFormat('d MMM yyyy').format(departureDateTime),
+        'distance': 'Not available',
+        'duration': '${hours} h ${minutes} m',
+        'weather': 'Route weather saved',
+        'status': overallStatus,
+      });
+
+      Get.snackbar(
+        'Journey Saved',
+        'Route added to your Saved Journeys!',
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: AppColors.pureWhite,
+        colorText: AppColors.ink,
+      );
+
+      if (!mounted) return;
+      await Get.offAll(() => const BottomNavHome(initialIndex: 2));
+    } catch (e) {
+      debugPrint('Save journey error: $e');
+
+      Get.snackbar(
+        'Error',
+        'Could not save journey. Please try again.',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+    } finally {
+      _isSavingJourney.value = false;
+    }
+  }
 
   String getText(dynamic value) {
     if (value == null) return 'Not available';
@@ -56,9 +156,9 @@ class _AiTravelRecommendationsState
       return time.toString();
     }
   }
+
   @override
   Widget build(BuildContext context) {
-
     return CustomScaffold(
 
 
@@ -116,8 +216,11 @@ class _AiTravelRecommendationsState
                                   ),
                                 ),
                                 Text(
-                                  "${controller.startingLocation} to ${controller.destination} · "
-                                      "${DateFormat('EEE, d MMM').format(controller.departureDateTime!)}",
+                                  "${controller
+                                      .startingLocation} to ${controller
+                                      .destination} · "
+                                      "${DateFormat('EEE, d MMM').format(
+                                      controller.departureDateTime!)}",
                                   style: TextStyle(
                                     fontSize: 12.sp,
                                     fontWeight: FontWeight.w500,
@@ -152,7 +255,8 @@ class _AiTravelRecommendationsState
 
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: AppColors.primary.withValues(alpha: 0.15),
+                                color: AppColors.primary.withValues(
+                                    alpha: 0.15),
                               ),
 
                               child: Icon(
@@ -195,7 +299,8 @@ class _AiTravelRecommendationsState
 
                         if (data == null) {
                           return const Center(
-                            child: Text('Recommendations are not available yet.'),
+                            child: Text(
+                                'Recommendations are not available yet.'),
                           );
                         }
 
@@ -204,7 +309,7 @@ class _AiTravelRecommendationsState
                           description: getText(data['overall_summary']),
                         );
                       }),
-                      Text("Places to watch",style: TextStyle(
+                      Text("Places to watch", style: TextStyle(
                         fontSize: 18.sp,
                         fontWeight: FontWeight.w900,
                         color: AppColors.ink,
@@ -252,7 +357,7 @@ class _AiTravelRecommendationsState
                           },
                         );
                       }),
-                      Text("Before you go",style: TextStyle(
+                      Text("Before you go", style: TextStyle(
                         fontSize: 18.sp,
                         fontWeight: FontWeight.w900,
                         color: AppColors.ink,
@@ -264,22 +369,26 @@ class _AiTravelRecommendationsState
                         final beforeYouGo = data?['before_you_go'];
 
                         if (beforeYouGo == null) {
-                          return const Text('Departure advice is not available.');
+                          return const Text(
+                              'Departure advice is not available.');
                         }
 
                         return Container(
                           width: double.infinity,
-                          padding: EdgeInsets.all(12.r), // Made padding responsive
+                          padding: EdgeInsets.all(12.r),
+                          // Made padding responsive
                           decoration: BoxDecoration(
                             color: AppColors.primarySoft_grey,
                             borderRadius: BorderRadius.circular(22.r),
                           ),
                           child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start, // Aligns icon nicely if text wraps to 2+ lines
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            // Aligns icon nicely if text wraps to 2+ lines
                             children: [
                               Container(
                                 width: 48.w,
-                                height: 48.w, // Using .w for both keeps the box a true square on all screens
+                                height: 48.w,
+                                // Using .w for both keeps the box a true square on all screens
                                 padding: EdgeInsets.all(10.r),
                                 decoration: BoxDecoration(
                                   color: AppColors.primary,
@@ -291,7 +400,8 @@ class _AiTravelRecommendationsState
                                   size: 20.sp, // Made icon size responsive
                                 ),
                               ),
-                              12.horizontalSpace, // Replaces `spacing: 5` and `spaceAround` for clean, predictable spacing
+                              12.horizontalSpace,
+                              // Replaces `spacing: 5` and `spaceAround` for clean, predictable spacing
                               Expanded( // <-- MOVED HERE: Constrains the Column to the remaining width
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -307,9 +417,14 @@ class _AiTravelRecommendationsState
                                     Text(
                                       getText(
                                         formatDepartureTime(
-                                          (beforeYouGo['suggested_departure'] == null ||
-                                              beforeYouGo['suggested_departure'].toString().trim().isEmpty)
-                                              ? controller.departureDateTime?.toIso8601String()
+                                          (beforeYouGo['suggested_departure'] ==
+                                              null ||
+                                              beforeYouGo['suggested_departure']
+                                                  .toString()
+                                                  .trim()
+                                                  .isEmpty)
+                                              ? controller.departureDateTime
+                                              ?.toIso8601String()
                                               : beforeYouGo['suggested_departure'],
                                         ),
                                       ),
@@ -333,7 +448,6 @@ class _AiTravelRecommendationsState
                             ],
                           ),
                         );
-
                       }),
 
                       Obx(() {
@@ -449,117 +563,48 @@ class _AiTravelRecommendationsState
                 children: [
 
                   Expanded(
-                    child: Custombutton(
-                      buttonText: "Done",
-                      buttonColor: AppColors.pureWhite,
-                      TextColor: AppColors.primary,
-                      BorderColor: AppColors.primary,
-                      borderRadius: BorderRadius.circular(26.r),
-                      onButtonTap: (){ Get.offAll(
-                            () => const BottomNavHome(initialIndex: 0),);},
-                    ),
+                    child: Obx(() {
+                      return SizedBox(height: 55.h,
+                        width: double.infinity,
+                        child: _isOpeningHome.value ? Center(
+                          child: CircularProgressIndicator(
+                              strokeWidth: 3),
+                        ) : Custombutton(
+                          buttonText: "Done",
+                          buttonColor: AppColors.pureWhite,
+                          TextColor: AppColors.primary,
+                          BorderColor: AppColors.primary,
+                          borderRadius: BorderRadius.circular(26.r),
+                          onButtonTap: () {
+                            _openHome();
+                          },
+                        ),
+                      );
+                    }),
                   ),
 
                   10.horizontalSpace,
 
                   Expanded(
-                    child: Custombutton(
-                      buttonText: "Save Journey",
-                      buttonColor: AppColors.primary,
-                      TextColor: AppColors.pureWhite,
-                      showBoxShadow: true,
-                      borderRadius: BorderRadius.circular(26.r),
+                    child: Obx(() {
+                      return SizedBox(height: 55.h,
+                        width: double.infinity,
+                        child: _isSavingJourney.value ? Center(
+                          child: CircularProgressIndicator(
+                              strokeWidth: 3),
+                        ) : Custombutton(
+                          buttonText: "Save Journey",
+                          buttonColor: AppColors.primary,
+                          TextColor: AppColors.pureWhite,
+                          showBoxShadow: true,
+                          borderRadius: BorderRadius.circular(26.r),
 
-                      onButtonTap: () async {
-                        try {
-                          // Get Gemini's overall status
-                          final overallStatus = controller
-                              .recommendations.value?['overall_status']
-                              ?.toString();
-
-                          if (overallStatus == null || overallStatus.isEmpty) {
-                            Get.snackbar(
-                              "Recommendations Unavailable",
-                              "Please generate recommendations before saving.",
-                            );
-                            return;
-                          }
-
-                          // Get route points and coordinates
-                          final stops = weatherController.dynamicRouteStops;
-
-                          if (stops.length < 2) {
-                            Get.snackbar(
-                              "Route Unavailable",
-                              "Route information is not available.",
-                            );
-                            return;
-                          }
-
-                          final firstStop = stops.first;
-                          final lastStop = stops.last;
-
-                          final departureDateTime =
-                              controller.departureDateTime ?? DateTime.now();
-
-                          // Calculate journey duration using arrival times
-                          final firstArrival = DateTime.parse(
-                            firstStop['arrivalDateTime']!,
-                          );
-
-                          final lastArrival = DateTime.parse(
-                            lastStop['arrivalDateTime']!,
-                          );
-
-                          final duration = lastArrival.difference(firstArrival);
-
-                          final hours = duration.inHours;
-                          final minutes = duration.inMinutes.remainder(60);
-
-                          await savedJourneysController.saveJourney({
-                            "from": controller.startingLocation,
-                            "startLat": double.parse(firstStop['lat']!),
-                            "startLng": double.parse(firstStop['lng']!),
-
-                            "to": controller.destination,
-                            "destLat": double.parse(lastStop['lat']!),
-                            "destLng": double.parse(lastStop['lng']!),
-
-                            "departureDateTime":
-                            departureDateTime.toIso8601String(),
-
-                            "date": DateFormat('d MMM yyyy')
-                                .format(departureDateTime),
-
-                            "distance": "Not available",
-                            "duration": "${hours} h ${minutes} m",
-
-                            "weather": "Route weather saved",
-                            "status": overallStatus,
-                          });
-
-                          Get.snackbar(
-                            "Journey Saved",
-                            "Route added to your Saved Journeys!",
-                            snackPosition: SnackPosition.BOTTOM,
-                            backgroundColor: AppColors.pureWhite,
-                            colorText: AppColors.ink,
-                          );
-                          // Navigate to Saved Journeys
-                          Get.offAll(
-                                () => const BottomNavHome(initialIndex: 2),);
-
-                        } catch (e) {
-                          debugPrint("Save journey error: $e");
-
-                          Get.snackbar(
-                            "Error",
-                            "Could not save journey. Please try again.",
-                            snackPosition: SnackPosition.BOTTOM,
-                          );
-                        }
-                      },
-                    ),
+                          onButtonTap: () {
+                            _saveJourney();
+                          },
+                        ),
+                      );
+                    }),
                   ),
                 ],
               ),
@@ -576,11 +621,8 @@ class _AiTravelRecommendationsState
 // OVERALL JOURNEY SUMMARY CARD
 // ==========================================
 
-Widget overall_summaryCard(
-    String overall_status,
-    {String? description}
-    ) {
-
+Widget overall_summaryCard(String overall_status,
+    {String? description}) {
   Color statusColor;
   Color backgroundColor;
   IconData statusIcon;
@@ -596,22 +638,17 @@ Widget overall_summaryCard(
 
   // Set colors and icon according to journey status
   if (selectedStatus == "suitable") {
-
     statusColor = AppColors.green;
     backgroundColor = AppColors.soft_green;
     statusIcon = Icons.check_circle_outline;
     statusBorderColor = AppColors.green;
-
   } else if (selectedStatus == "unfavourable") {
-
     statusColor = AppColors.darkRed;
     backgroundColor =
         AppColors.SoftRed;
     statusIcon = Icons.cancel_outlined;
     statusBorderColor = AppColors.darkRed;
-
   } else {
-
     statusColor = AppColors.orange;
     backgroundColor =
         AppColors.caution_yellow.withValues(alpha: 0.7);
@@ -754,12 +791,9 @@ Widget overall_summaryCard(
 // STATUS LEGEND WIDGET
 // ==========================================
 
-Widget _statusLegend(
-    String title,
+Widget _statusLegend(String title,
     Color color,
-    bool isSelected,
-    ) {
-
+    bool isSelected,) {
   return Container(
     height: 50.h,
 
@@ -793,7 +827,7 @@ Widget _statusLegend(
       children: [
 
         Icon(
-         Icons.circle,
+          Icons.circle,
 
           color: color,
 
@@ -829,7 +863,6 @@ Widget placesToWatchCard({
   required String recommendation,
   required String description
 }) {
-
   Color statusColor;
   Color statusBackground;
   IconData weatherIcon;
@@ -840,12 +873,9 @@ Widget placesToWatchCard({
   // Set status colors
   if (selectedStatus == "unfavourable" ||
       selectedStatus == "unfavorable") {
-
     statusColor = AppColors.darkRed;
     statusBackground = AppColors.light_red;
-
   } else {
-
     statusColor = AppColors.orange;
     statusBackground = AppColors.soft_orange;
   }
@@ -855,21 +885,16 @@ Widget placesToWatchCard({
 
   if (condition.contains("thunder")) {
     weatherIcon = Icons.thunderstorm;
-
   } else if (condition.contains("rain") ||
       condition.contains("drizzle")) {
     weatherIcon = Icons.cloudy_snowing;
-
   } else if (condition.contains("fog") ||
       condition.contains("mist")) {
     weatherIcon = Icons.foggy;
-
   } else if (condition.contains("cloud")) {
     weatherIcon = Icons.cloud;
-
   } else if (condition.contains("snow")) {
     weatherIcon = Icons.ac_unit;
-
   } else {
     weatherIcon = Icons.wb_sunny_outlined;
   }
@@ -884,7 +909,8 @@ Widget placesToWatchCard({
       borderRadius: BorderRadius.circular(20.r),
       boxShadow: [
         BoxShadow(
-          color: Colors.black.withValues(alpha: 0.15), // Use .withOpacity(0.15) on older Flutter versions
+          color: Colors.black.withValues(alpha: 0.15),
+          // Use .withOpacity(0.15) on older Flutter versions
           spreadRadius: 2,
           blurRadius: 10,
           offset: const Offset(0, 2), // (horizontal, vertical) shift
@@ -897,7 +923,6 @@ Widget placesToWatchCard({
       spacing: 12,
 
       children: [
-
 
 
         // Weather information
@@ -971,7 +996,7 @@ Widget placesToWatchCard({
               ),
 
               decoration: BoxDecoration(
-                color:statusBackground,
+                color: statusBackground,
                 borderRadius: BorderRadius.circular(20.r),
               ),
 
@@ -984,7 +1009,7 @@ Widget placesToWatchCard({
                 style: TextStyle(
                   fontSize: 11.sp,
                   fontWeight: FontWeight.w800,
-                  color:statusColor,
+                  color: statusColor,
                 ),
               ),
             ),
@@ -993,7 +1018,7 @@ Widget placesToWatchCard({
           ],
         ),
 
-        Text(description,style: TextStyle(
+        Text(description, style: TextStyle(
           fontSize: 14.sp,
           fontWeight: FontWeight.w500,
           color: AppColors.muted_grey,
@@ -1009,9 +1034,10 @@ Widget placesToWatchCard({
             borderRadius: BorderRadius.circular(12.r),
           ),
 
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start,spacing: 4,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start, spacing: 4,
             children: [
-              Text("Precautions",style: TextStyle(
+              Text("Precautions", style: TextStyle(
                 fontSize: 12.sp,
                 fontWeight: FontWeight.w800,
                 color: AppColors.primary,
@@ -1042,6 +1068,7 @@ Widget placesToWatchCard({
     ),
   );
 }
+
 Widget preparation_card(String Icon, String Title, String Info) {
   return Container(
     width: double.infinity,

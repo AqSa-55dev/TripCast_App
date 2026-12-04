@@ -42,6 +42,8 @@ class WeatherOnRoute extends StatefulWidget {
 class _WeatherOnRouteState extends State<WeatherOnRoute> {
   final WeatherController controller = Get.put(WeatherController());
 
+  final RxBool _isLoading = false.obs;
+
   @override
   @override
   void initState() {
@@ -69,17 +71,13 @@ class _WeatherOnRouteState extends State<WeatherOnRoute> {
   }
 
   Future<void> _openAiRecommendations() async {
+    if (_isLoading.value) return;
 
-    // Check whether weather data is still loading
     if (controller.isLoading.value) {
-      Get.snackbar(
-        'Please wait',
-        'Weather data is still loading.',
-      );
+      Get.snackbar('Please wait', 'Weather data is still loading.');
       return;
     }
 
-    // Check whether weather data was fetched successfully
     if (controller.listOfStopsWeather.isEmpty) {
       Get.snackbar(
         'Weather unavailable',
@@ -88,25 +86,33 @@ class _WeatherOnRouteState extends State<WeatherOnRoute> {
       return;
     }
 
-    // Register RecommendationController if it doesn't exist
-    final RecommendationController recommendationController =
-    Get.isRegistered<RecommendationController>()
-        ? Get.find<RecommendationController>()
-        : Get.put(RecommendationController());
+    _isLoading.value = true;
 
-    // Generate AI recommendations
-    await recommendationController.generateRecommendations(
-      startingLocation: widget.startingLocation.name ?? 'Starting location',
-      destination: widget.destination.name ?? 'Destination',
-      departureDateTime: widget.departureDateTime,
-      duration: widget.duration,
-    );
+    try {
+      final recommendationController =
+      Get.isRegistered<RecommendationController>()
+          ? Get.find<RecommendationController>()
+          : Get.put(RecommendationController());
 
-    // Navigate to recommendations screen
-    if (!mounted) return;
+      await recommendationController.generateRecommendations(
+        startingLocation: widget.startingLocation.name ?? 'Starting location',
+        destination: widget.destination.name ?? 'Destination',
+        departureDateTime: widget.departureDateTime,
+        duration: widget.duration,
+      );
 
-    Get.to(() => const AiTravelRecommendations());
+      if (!mounted) return;
+      Get.to(() => const AiTravelRecommendations());
+    } catch (e) {
+      Get.snackbar(
+        'Unable to load recommendations',
+        'Please try again.',
+      );
+    } finally {
+      _isLoading.value = false;
+    }
   }
+
 
   // Convert route duration, for example "1h 27m", into minutes
   int _getDurationInMinutes() {
@@ -295,16 +301,24 @@ class _WeatherOnRouteState extends State<WeatherOnRoute> {
         color: AppColors.pureWhite,
         child: Padding(
           padding: const EdgeInsets.only(bottom: 12, left: 20, right: 20),
-          child: Custombutton(
-            buttonText: '✧  View AI recommendations',
-            buttonColor: AppColors.primary,
-            TextColor: AppColors.pureWhite,
-            borderRadius: BorderRadius.circular(27.r),
-            showBoxShadow: true,
-            onButtonTap: () {
-              _openAiRecommendations();
-            },
-          ),
+          child: Obx(() {
+            return SizedBox(height: 55.h,
+              width: double.infinity,
+              child: _isLoading.value ? Center(
+                child: CircularProgressIndicator(
+                    strokeWidth: 3),
+              ) : Custombutton(
+                buttonText: '✧  View AI recommendations',
+                buttonColor: AppColors.primary,
+                TextColor: AppColors.pureWhite,
+                borderRadius: BorderRadius.circular(27.r),
+                showBoxShadow: true,
+                onButtonTap: () {
+                  _openAiRecommendations();
+                },
+              ),
+            );
+          }),
         ),
       ),
       child: SafeArea(
@@ -386,7 +400,9 @@ class _WeatherOnRouteState extends State<WeatherOnRoute> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                '${widget.startingLocation.name ?? "Origin"} to ${widget.destination.name ?? "Destination"}',
+                                '${widget.startingLocation.name ??
+                                    "Origin"} to ${widget.destination.name ??
+                                    "Destination"}',
                                 style: TextStyle(
                                   fontSize: 16.sp,
                                   fontWeight: FontWeight.w800,
@@ -394,7 +410,8 @@ class _WeatherOnRouteState extends State<WeatherOnRoute> {
                                 ),
                               ),
                               5.verticalSpace,
-                              Text("Depart ${DateFormat('EEE, d MMM · h:mm a').format(widget.departureDateTime)}",
+                              Text("Depart ${DateFormat('EEE, d MMM · h:mm a')
+                                  .format(widget.departureDateTime)}",
                                 style: TextStyle(
                                   fontSize: 12.sp,
                                   color: AppColors.pureWhite,
@@ -476,16 +493,16 @@ class _WeatherOnRouteState extends State<WeatherOnRoute> {
                       final hourly = stopWeather.hourly;
 
                       final int code =
-                          hourIndex >= 0 &&
-                              hourly?.weatherCode != null &&
-                              hourIndex < hourly!.weatherCode!.length
+                      hourIndex >= 0 &&
+                          hourly?.weatherCode != null &&
+                          hourIndex < hourly!.weatherCode!.length
                           ? hourly.weatherCode![hourIndex]
                           : -1;
 
                       final double temperature =
-                          hourIndex >= 0 &&
-                              hourly?.temperature2M != null &&
-                              hourIndex < hourly!.temperature2M!.length
+                      hourIndex >= 0 &&
+                          hourly?.temperature2M != null &&
+                          hourIndex < hourly!.temperature2M!.length
                           ? hourly.temperature2M![hourIndex]
                           : stopWeather.current?.temperature2M ?? 0;
 
@@ -499,14 +516,16 @@ class _WeatherOnRouteState extends State<WeatherOnRoute> {
                       return GestureDetector(
                         onTap: () {
                           Get.to(
-                            () => StopForecast(
-                              stopName: stopInfo['city'] ?? '',
-                              stopIndex: index + 1,
-                              totalStops: controller.listOfStopsWeather.length,
-                              arrivalTime: arrivalTime,
-                              weatherModel: stopWeather,
-                              departureDateTime: widget.departureDateTime,
-                            ),
+                                () =>
+                                StopForecast(
+                                  stopName: stopInfo['city'] ?? '',
+                                  stopIndex: index + 1,
+                                  totalStops: controller.listOfStopsWeather
+                                      .length,
+                                  arrivalTime: arrivalTime,
+                                  weatherModel: stopWeather,
+                                  departureDateTime: widget.departureDateTime,
+                                ),
                           );
                         },
                         child: WeatherStopCard(
@@ -516,9 +535,10 @@ class _WeatherOnRouteState extends State<WeatherOnRoute> {
                           temperature: "${temperature.round()}°",
                           rain: rainChance,
                           humidity:
-                              "${stopWeather.current?.relativeHumidity2M ?? 0}%",
+                          "${stopWeather.current?.relativeHumidity2M ?? 0}%",
                           wind:
-                              "${stopWeather.current?.windSpeed10M?.round() ?? 0} km/h",
+                          "${stopWeather.current?.windSpeed10M?.round() ??
+                              0} km/h",
                           weatherIconAsset: style.iconAsset,
                           cardColor: style.cardColor,
                           borderColor: style.borderColor,

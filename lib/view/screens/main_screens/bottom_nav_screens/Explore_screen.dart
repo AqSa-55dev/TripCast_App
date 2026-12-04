@@ -375,7 +375,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 selectedTime.minute,
               );
 
-              final Result fromPlace = startingLocation as Result;
+              final Result fromPlace = startingLocation ;
               final Result toPlace = destination as Result;
 
               // Save generated journey to Journey History

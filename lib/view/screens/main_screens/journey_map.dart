@@ -1,4 +1,3 @@
-
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -47,6 +46,8 @@ class _JourneyMapState extends State<JourneyMap> {
   late JourneyHistoryController historyController;
 
   bool isSaved = false;
+  final RxBool _isLoading = false.obs;
+  final RxBool _isWeatherLoading= false.obs;
 
   Offset? startLabelPosition;
   Offset? endLabelPosition;
@@ -112,25 +113,75 @@ class _JourneyMapState extends State<JourneyMap> {
 
   // Load route weather and generate AI recommendations
   Future<void> _openAiRecommendations() async {
+    if (_isLoading.value) return;
 
-    // Check if weather is already loading
+    // Weather is being loaded elsewhere; ask the user to try again.
     if (weatherController.isLoading.value) {
-      Get.snackbar(
-        'Please wait',
-        'Weather data is still loading.',
-      );
+      Get.snackbar('Please wait', 'Weather data is still loading.');
       return;
     }
 
-    // Load route weather if it has not been loaded yet
-    if (weatherController.listOfStopsWeather.isEmpty) {
+    _isLoading.value = true;
 
-      Get.snackbar(
-        'Loading weather',
-        'Checking weather along your route...',
-        snackPosition: SnackPosition.BOTTOM,
+    try {
+      if (weatherController.listOfStopsWeather.isEmpty) {
+        await weatherController.getRouteWeather(
+          startingLocation: widget.startingLocation,
+          destination: widget.destination,
+          departureDateTime: widget.departureDateTime,
+          duration: journeyController.routeDuration.value.isEmpty
+              ? '1 h'
+              : journeyController.routeDuration.value,
+          weatherPoints: journeyController.weatherPoints.toList(),
+        );
+      }
+
+      if (weatherController.isLoading.value ||
+          weatherController.listOfStopsWeather.isEmpty) {
+        Get.snackbar(
+          'Weather unavailable',
+          'Unable to load route weather. Please try again.',
+        );
+        return;
+      }
+
+      final recommendationController =
+      Get.isRegistered<RecommendationController>()
+          ? Get.find<RecommendationController>()
+          : Get.put(RecommendationController());
+
+      await recommendationController.generateRecommendations(
+        startingLocation: widget.startingLocation.name ?? 'Starting location',
+        destination: widget.destination.name ?? 'Destination',
+        departureDateTime: widget.departureDateTime,
+        duration: journeyController.routeDuration.value.isEmpty
+            ? '1 h'
+            : journeyController.routeDuration.value,
       );
 
+      if (!mounted) return;
+      Get.to(() => const AiTravelRecommendations());
+    } catch (e) {
+      Get.snackbar(
+        'Unable to load recommendations',
+        'Please try again.',
+      );
+    } finally {
+      _isLoading.value = false;
+    }
+  }
+
+  Future<void> _openWeatherOnRoute() async {
+    if (_isWeatherLoading.value) return;
+
+    if (weatherController.isLoading.value) {
+      Get.snackbar('Please wait', 'Weather data is still loading.');
+      return;
+    }
+
+    _isWeatherLoading.value = true;
+
+    try {
       await weatherController.getRouteWeather(
         startingLocation: widget.startingLocation,
         destination: widget.destination,
@@ -140,41 +191,38 @@ class _JourneyMapState extends State<JourneyMap> {
             : journeyController.routeDuration.value,
         weatherPoints: journeyController.weatherPoints.toList(),
       );
-    }
 
-    // Check again after loading weather
-    if (weatherController.isLoading.value ||
-        weatherController.listOfStopsWeather.isEmpty) {
-      Get.snackbar(
-        'Weather unavailable',
-        'Unable to load route weather. Please try again.',
+      if (weatherController.listOfStopsWeather.isEmpty) {
+        Get.snackbar(
+          'Weather unavailable',
+          'Unable to load weather for this route. Please try again.',
+        );
+        return;
+      }
+
+      if (!mounted) return;
+
+      Get.to(
+            () =>
+            WeatherOnRoute(
+              startingLocation: widget.startingLocation,
+              destination: widget.destination,
+              departureDateTime: widget.departureDateTime,
+              distance: journeyController.routeDistance.value,
+              duration: journeyController.routeDuration.value,
+              weatherPoints: journeyController.weatherPoints.toList(),
+            ),
       );
-      return;
+    } catch (e) {
+      Get.snackbar(
+        'Unable to open route weather',
+        'Please try again.',
+      );
+    } finally {
+      _isWeatherLoading.value = false;
     }
-
-    // Get or register RecommendationController
-    final RecommendationController recommendationController =
-    Get.isRegistered<RecommendationController>()
-        ? Get.find<RecommendationController>()
-        : Get.put(RecommendationController());
-
-    // Generate recommendations
-    await recommendationController.generateRecommendations(
-      startingLocation:
-      widget.startingLocation.name ?? 'Starting location',
-      destination:
-      widget.destination.name ?? 'Destination',
-      departureDateTime: widget.departureDateTime,
-      duration: journeyController.routeDuration.value.isEmpty
-          ? '1 h'
-          : journeyController.routeDuration.value,
-    );
-
-    // Navigate to AI Recommendations page
-    if (!mounted) return;
-
-    Get.to(() => const AiTravelRecommendations());
   }
+
 // Build a weather marker using the forecast for its route point
   Widget _buildWeatherMarker(int index) {
     // Weather list includes:
@@ -227,11 +275,11 @@ class _JourneyMapState extends State<JourneyMap> {
         ? hourly.weatherCode![hourIndex]
         : weather.current?.weatherCode ?? -1;
 
-    return  WeatherMapMarker(
+    return WeatherMapMarker(
       weather: weather,
       arrivalTime: arrivalTime,
     );
-  }// Update the screen positions of weather markers
+  } // Update the screen positions of weather markers
   Future<void> updateWeatherMarkerPositions() async {
     if (mapboxMapController == null) return;
 
@@ -261,6 +309,7 @@ class _JourneyMapState extends State<JourneyMap> {
       weatherMarkerPositions = positions;
     });
   }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -333,7 +382,8 @@ class _JourneyMapState extends State<JourneyMap> {
                   // Wrapped in Expanded so it dynamically fits between the two circle buttons
                   Expanded(
                     child: Container(
-                      padding: EdgeInsets.symmetric(horizontal: 15.w, vertical: 12.h),
+                      padding: EdgeInsets.symmetric(
+                          horizontal: 15.w, vertical: 12.h),
                       decoration: BoxDecoration(
                         color: AppColors.pureWhite,
                         borderRadius: BorderRadius.circular(22.r),
@@ -349,8 +399,10 @@ class _JourneyMapState extends State<JourneyMap> {
                       child: Text(
                         "${widget.startingLocation.name ?? 'Starting point'} "
                             "to ${widget.destination.name ?? 'Destination'}",
-                        maxLines: 2, // Wraps cleanly to 2 lines for long addresses
-                        overflow: TextOverflow.ellipsis, // Adds "..." if longer than 2 lines
+                        maxLines: 2,
+                        // Wraps cleanly to 2 lines for long addresses
+                        overflow: TextOverflow.ellipsis,
+                        // Adds "..." if longer than 2 lines
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 14.sp,
@@ -401,25 +453,29 @@ class _JourneyMapState extends State<JourneyMap> {
                             backgroundColor: AppColors.pureWhite,
                             colorText: AppColors.ink,
                           );
-                        } else {final overallStatus = recommendationController
-                            .recommendations.value?['overall_status']
-                            ?.toString();
+                        } else {
+                          final overallStatus = recommendationController
+                              .recommendations.value?['overall_status']
+                              ?.toString();
 
-                        if (overallStatus == null ||
-                            overallStatus.isEmpty ||
-                            recommendationController.startingLocation != fromName ||
-                            recommendationController.destination != toName) {
-                          Get.snackbar(
-                            "Recommendations Required",
-                            "Please generate AI recommendations for this journey before saving.",
-                            snackPosition: SnackPosition.BOTTOM,
-                          );
-                          return;
-                        }
+                          if (overallStatus == null ||
+                              overallStatus.isEmpty ||
+                              recommendationController.startingLocation !=
+                                  fromName ||
+                              recommendationController.destination != toName) {
+                            Get.snackbar(
+                              "Recommendations Required",
+                              "Please generate AI recommendations for this journey before saving.",
+                              snackPosition: SnackPosition.BOTTOM,
+                            );
+                            return;
+                          }
                           await savedJourneysController.saveJourney({
                             "from": fromName,
-                            "startLat": widget.startingLocation.latitude ?? 31.5204,
-                            "startLng": widget.startingLocation.longitude ?? 74.3587,
+                            "startLat": widget.startingLocation.latitude ??
+                                31.5204,
+                            "startLng": widget.startingLocation.longitude ??
+                                74.3587,
                             "to": toName,
                             "destLat": widget.destination.latitude ?? 33.6844,
                             "destLng": widget.destination.longitude ?? 73.0479,
@@ -432,11 +488,13 @@ class _JourneyMapState extends State<JourneyMap> {
                             "date": DateFormat('d MMM yyyy')
                                 .format(widget.departureDateTime),
 
-                            "distance": journeyController.routeDistance.value.isEmpty
+                            "distance": journeyController.routeDistance.value
+                                .isEmpty
                                 ? "380 km"
                                 : journeyController.routeDistance.value,
 
-                            "duration": journeyController.routeDuration.value.isEmpty
+                            "duration": journeyController.routeDuration.value
+                                .isEmpty
                                 ? "4 h 45 m"
                                 : journeyController.routeDuration.value,
 
@@ -533,8 +591,10 @@ class _JourneyMapState extends State<JourneyMap> {
                                   spacing: 10,
                                   children: [
                                     Text(
-                                      "${widget.startingLocation.name ?? 'starting point'} "
-                                          "to ${widget.destination.name ?? 'Destination'}",
+                                      "${widget.startingLocation.name ??
+                                          'starting point'} "
+                                          "to ${widget.destination.name ??
+                                          'Destination'}",
                                       style: TextStyle(
                                         fontSize: 18.sp,
                                         fontWeight: FontWeight.bold,
@@ -543,9 +603,11 @@ class _JourneyMapState extends State<JourneyMap> {
                                     ),
 
                                     Text(
-                                      "${DateFormat('EEE d MMM').format(widget.departureDateTime)}"
+                                      "${DateFormat('EEE d MMM').format(
+                                          widget.departureDateTime)}"
                                           " · Depart "
-                                          "${DateFormat('h:mm a').format(widget.departureDateTime)}",
+                                          "${DateFormat('h:mm a').format(
+                                          widget.departureDateTime)}",
                                       style: TextStyle(
                                         fontSize: 14.sp,
                                         fontWeight: FontWeight.bold,
@@ -558,9 +620,11 @@ class _JourneyMapState extends State<JourneyMap> {
 
                               Obx(() {
                                 final recommendationData =
-                                    recommendationController.recommendations.value;
+                                    recommendationController.recommendations
+                                        .value;
 
-                                final status = recommendationData?['overall_status']?.toString();
+                                final status = recommendationData?['overall_status']
+                                    ?.toString();
 
                                 if (status == null || status.isEmpty) {
                                   return const SizedBox.shrink();
@@ -581,23 +645,29 @@ class _JourneyMapState extends State<JourneyMap> {
                             children: [
                               Expanded(
                                 child: Obx(
-                                      () => ShortDetailCard(
-                                    "Distance",
-                                    journeyController.routeDistance.value.isEmpty
-                                        ? "Loading..."
-                                        : journeyController.routeDistance.value,
-                                  ),
+                                      () =>
+                                      ShortDetailCard(
+                                        "Distance",
+                                        journeyController.routeDistance.value
+                                            .isEmpty
+                                            ? "Loading..."
+                                            : journeyController.routeDistance
+                                            .value,
+                                      ),
                                 ),
                               ),
 
                               Expanded(
                                 child: Obx(
-                                      () => ShortDetailCard(
-                                    "Duration",
-                                    journeyController.routeDuration.value.isEmpty
-                                        ? "Loading..."
-                                        : journeyController.routeDuration.value,
-                                  ),
+                                      () =>
+                                      ShortDetailCard(
+                                        "Duration",
+                                        journeyController.routeDuration.value
+                                            .isEmpty
+                                            ? "Loading..."
+                                            : journeyController.routeDuration
+                                            .value,
+                                      ),
                                 ),
                               ),
 
@@ -620,37 +690,44 @@ class _JourneyMapState extends State<JourneyMap> {
                             spacing: 10.w,
                             children: [
                               Expanded(
-                                child: Custombutton(
-                                  buttonText: "Weather Details",
-                                  borderRadius: BorderRadius.circular(26.r),
-                                  buttonColor: AppColors.pureWhite,
-                                  TextColor: AppColors.primary,
-                                  BorderColor: AppColors.primary,
-                                  onButtonTap: () {
-                                    Get.to(
-                                          () => WeatherOnRoute(
-                                        startingLocation: widget.startingLocation,
-                                        destination: widget.destination,
-                                        departureDateTime: widget.departureDateTime,
-                                        distance: journeyController.routeDistance.value,
-                                        duration: journeyController.routeDuration.value,
-                                        weatherPoints: journeyController.weatherPoints.toList(),
-                                      ),
-                                    );
-                                  },
-                                ),
+                                child: Obx(() {
+                                  return SizedBox(height: 55.h,
+                                    width: double.infinity,
+                                    child: _isWeatherLoading.value ? Center(
+                                      child: CircularProgressIndicator(
+                                          strokeWidth: 3),
+                                    ) : Custombutton(
+                                      buttonText: "Weather Details",
+                                      borderRadius: BorderRadius.circular(26.r),
+                                      buttonColor: AppColors.pureWhite,
+                                      TextColor: AppColors.primary,
+                                      BorderColor: AppColors.primary,
+                                      onButtonTap: () {
+                                        _openWeatherOnRoute();
+                                      },
+                                    ),
+                                  );
+                                }),
                               ),
                               Expanded(
-                                child: Custombutton(
-                                  buttonText: "AI Recommendations",
-                                  borderRadius: BorderRadius.circular(26.r),
-                                  buttonColor: AppColors.primary,
-                                  TextColor: AppColors.pureWhite,
-                                  showBoxShadow: true,
-                                  onButtonTap: () {
-                                    _openAiRecommendations();
-                                  },
-                                ),
+                                child: Obx(() {
+                                  return SizedBox(height: 55.h,
+                                    width: double.infinity,
+                                    child: _isLoading.value ? Center(
+                                      child: CircularProgressIndicator(
+                                          strokeWidth: 3),
+                                    ) : Custombutton(
+                                      buttonText: "AI Recommendations",
+                                      borderRadius: BorderRadius.circular(26.r),
+                                      buttonColor: AppColors.primary,
+                                      TextColor: AppColors.pureWhite,
+                                      showBoxShadow: true,
+                                      onButtonTap: () {
+                                        _openAiRecommendations();
+                                      },
+                                    ),
+                                  );
+                                }),
                               ),
                             ],
                           ),
@@ -893,7 +970,8 @@ class _JourneyMapState extends State<JourneyMap> {
         );
 
         debugPrint(
-          "Route weather loaded: ${weatherController.listOfStopsWeather.length} stops",
+          "Route weather loaded: ${weatherController.listOfStopsWeather
+              .length} stops",
         );
       } catch (e) {
         debugPrint("Error loading route weather: $e");
@@ -992,7 +1070,10 @@ class _JourneyMapState extends State<JourneyMap> {
       MbxEdgeInsets(
         top: 100,
         left: 30,
-        bottom: MediaQuery.of(context).size.height * 0.35,
+        bottom: MediaQuery
+            .of(context)
+            .size
+            .height * 0.35,
         right: 30,
       ),
       8,

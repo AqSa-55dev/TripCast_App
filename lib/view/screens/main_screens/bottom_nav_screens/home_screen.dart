@@ -189,6 +189,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       ))                  ],),
                   Row(spacing: 5,
                     children: [
+                      CustomSmallCircleButton(isIcon: true, icon: Icons.brightness_2_outlined,iconColor: AppColors.ink,
+                        onButtonTap: (){Get.changeThemeMode(Get.isDarkMode?ThemeMode.dark:ThemeMode.light);},),
                       StreamBuilder<int>(
                         stream: NotificationService().getUnreadCount(),
                         builder: (context, snapshot) {
@@ -518,7 +520,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
               ),
-      
+
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text("Recent journeys",style: TextStyle(fontSize:18, fontWeight: FontWeight(900), color: AppColors.ink,),),
@@ -652,7 +654,7 @@ class _HomeScreenState extends State<HomeScreen> {
               }),
 
 
-      
+
             ],
           ),
         ),
