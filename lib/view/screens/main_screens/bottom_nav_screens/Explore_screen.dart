@@ -22,7 +22,7 @@ class ExploreScreen extends StatefulWidget {
 }
 
 class _ExploreScreenState extends State<ExploreScreen> {
-  bool isLoading = false;
+  final RxBool isLoading = false.obs;
 
   final DateTimeController controller = Get.put(DateTimeController());
   final JourneyHistoryController historyController =
@@ -343,82 +343,83 @@ class _ExploreScreenState extends State<ExploreScreen> {
             ],
           ),
 
-                    Custombutton(
-                      buttonText: "Generate Journey",
-                      isLoading: isLoading,
-                      borderRadius: BorderRadius.circular(27.r),
-                      buttonColor: AppColors.primary,
-                      TextColor: AppColors.pureWhite,
-                      onButtonTap: () async {
-                        if (startingLocation is! Result || destination is! Result) {
-                          Get.snackbar(
-                            "Select locations",
-                            "Please select your starting city and destination.",
-                          );
-                          return;
-                        }
+                    Obx(
+                      () => Custombutton(
+                        buttonText: "Generate Journey",
+                        isLoading: isLoading.value,
+                        borderRadius: BorderRadius.circular(27.r),
+                        buttonColor: AppColors.primary,
+                        TextColor: AppColors.pureWhite,
+                        onButtonTap: () async {
+                          if (isLoading.value) return;
 
-                        final selectedDate = controller.selectedDate.value;
-                        final selectedTime = controller.selectedTime.value;
-
-                        if (selectedDate == null || selectedTime == null) {
-                          Get.snackbar(
-                            "Select departure",
-                            "Please select your departure date and time.",
-                          );
-                          return;
-                        }
-
-                        final departureDateTime = DateTime(
-                          selectedDate.year,
-                          selectedDate.month,
-                          selectedDate.day,
-                          selectedTime.hour,
-                          selectedTime.minute,
-                        );
-
-                        final Result fromPlace = startingLocation as Result;
-                        final Result toPlace = destination as Result;
-
-
-                        setState(() => isLoading = true);
-
-                        try {
-                          // Firestore mein history save karo (is waqt spinner chalega)
-                          final String historyId = await historyController.addHistory({
-                            "from": fromPlace.name ?? "Starting point",
-                            "startLat": fromPlace.latitude ?? 31.5204,
-                            "startLng": fromPlace.longitude ?? 74.3587,
-                            "to": toPlace.name ?? "Destination",
-                            "destLat": toPlace.latitude ?? 33.6844,
-                            "destLng": toPlace.longitude ?? 73.0479,
-                            "date": _formatDateLabel(departureDateTime),
-                            "month": DateFormat('MMMM yyyy')
-                                .format(departureDateTime)
-                                .toUpperCase(),
-                            "departureDateTime": departureDateTime.toIso8601String(),
-                            "distance": "",
-                            "duration": "",
-                            "weather": "Checked route",
-                            "status": "Caution",
-                          });
-
-                          if (!mounted) return;
-
-                          Get.to(
-                                () => GeneratingJourney(
-                              startingLocation: startingLocation,
-                              destination: destination,
-                              departureDateTime: departureDateTime,
-                              historyId: historyId,
-                            ),
-                          );
-                        } finally {
-                          if (mounted) {
-                            setState(() => isLoading = false);
+                          if (startingLocation is! Result || destination is! Result) {
+                            Get.snackbar(
+                              "Select locations",
+                              "Please select your starting city and destination.",
+                            );
+                            return;
                           }
-                        }
-                      },
+
+                          final selectedDate = controller.selectedDate.value;
+                          final selectedTime = controller.selectedTime.value;
+
+                          if (selectedDate == null || selectedTime == null) {
+                            Get.snackbar(
+                              "Select departure",
+                              "Please select your departure date and time.",
+                            );
+                            return;
+                          }
+
+                          final departureDateTime = DateTime(
+                            selectedDate.year,
+                            selectedDate.month,
+                            selectedDate.day,
+                            selectedTime.hour,
+                            selectedTime.minute,
+                          );
+
+                          final Result fromPlace = startingLocation as Result;
+                          final Result toPlace = destination as Result;
+
+                          isLoading.value = true;
+
+                          try {
+                            // Firestore mein history save karo (is waqt spinner chalega)
+                            final String historyId = await historyController.addHistory({
+                              "from": fromPlace.name ?? "Starting point",
+                              "startLat": fromPlace.latitude ?? 31.5204,
+                              "startLng": fromPlace.longitude ?? 74.3587,
+                              "to": toPlace.name ?? "Destination",
+                              "destLat": toPlace.latitude ?? 33.6844,
+                              "destLng": toPlace.longitude ?? 73.0479,
+                              "date": _formatDateLabel(departureDateTime),
+                              "month": DateFormat('MMMM yyyy')
+                                  .format(departureDateTime)
+                                  .toUpperCase(),
+                              "departureDateTime": departureDateTime.toIso8601String(),
+                              "distance": "",
+                              "duration": "",
+                              "weather": "Checked route",
+                              "status": "Caution",
+                            });
+
+                            if (!mounted) return;
+
+                            Get.to(
+                              () => GeneratingJourney(
+                                startingLocation: startingLocation,
+                                destination: destination,
+                                departureDateTime: departureDateTime,
+                                historyId: historyId,
+                              ),
+                            );
+                          } finally {
+                            isLoading.value = false;
+                          }
+                        },
+                      ),
                     )
 
           ],

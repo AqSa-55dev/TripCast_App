@@ -36,7 +36,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  bool isLoading = false;
+  final RxBool isLoading = false.obs;
 
 
 
@@ -515,22 +515,25 @@ class _HomeScreenState extends State<HomeScreen> {
                           )
                         ],),
                     ),
-                    Custombutton(
-                      buttonText: "Plan Journey",
-                      isLoading: isLoading,
-                      borderRadius: BorderRadius.circular(27.r),
-                      buttonColor: AppColors.primary,
-                      TextColor: AppColors.pureWhite,
-                      showBoxShadow: true,
-                      onButtonTap: () async {
-                        setState(() => isLoading = true);
+                    Obx(
+                      () => Custombutton(
+                        buttonText: "Plan Journey",
+                        isLoading: isLoading.value,
+                        borderRadius: BorderRadius.circular(27.r),
+                        buttonColor: AppColors.primary,
+                        TextColor: AppColors.pureWhite,
+                        showBoxShadow: true,
+                        onButtonTap: () async {
+                          if (isLoading.value) return;
+                          isLoading.value = true;
 
-                        await Future.delayed(const Duration(milliseconds: 800));
-                        if (!mounted) return;
+                          await Future.delayed(const Duration(milliseconds: 800));
+                          if (!mounted) return;
 
-                        setState(() => isLoading = false);
-                        widget.onExploreTap();
-                      },
+                          isLoading.value = false;
+                          widget.onExploreTap();
+                        },
+                      ),
                     ),
                   ],
                 ),

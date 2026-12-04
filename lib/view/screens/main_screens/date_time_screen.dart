@@ -22,6 +22,7 @@ class DateTimeScreen extends StatefulWidget {
 class _DateTimeScreenState extends State<DateTimeScreen> {
 
   final DateTimeController controller = Get.find<DateTimeController>();
+  final RxBool isLoading = false.obs;
 
   DateTime? _selectedDate;
   TimeOfDay? _selectedTime;
@@ -86,19 +87,36 @@ class _DateTimeScreenState extends State<DateTimeScreen> {
                 ),
               )
           ],),
-          Custombutton(buttonText: "Confirm", borderRadius: BorderRadius.circular(27.r),buttonColor: AppColors.primary, TextColor: AppColors.pureWhite,
-          onButtonTap: (){if (_selectedDate == null || _selectedTime == null) {
-            Get.snackbar(
-              "Missing information",
-              "Please select both date and departure time.",
-            );
-            return;
-          }
+          Obx(
+            () => Custombutton(
+              buttonText: "Confirm",
+              isLoading: isLoading.value,
+              borderRadius: BorderRadius.circular(27.r),
+              buttonColor: AppColors.primary,
+              TextColor: AppColors.pureWhite,
+              onButtonTap: () async {
+                if (isLoading.value) return;
 
-          controller.selectedDate.value = _selectedDate;
-          controller.selectedTime.value = _selectedTime;
+                if (_selectedDate == null || _selectedTime == null) {
+                  Get.snackbar(
+                    "Missing information",
+                    "Please select both date and departure time.",
+                  );
+                  return;
+                }
 
-          Get.back();},)
+                isLoading.value = true;
+                await Future.delayed(const Duration(milliseconds: 600));
+                if (!mounted) return;
+
+                controller.selectedDate.value = _selectedDate;
+                controller.selectedTime.value = _selectedTime;
+
+                isLoading.value = false;
+                Get.back();
+              },
+            ),
+          )
         ],
       ),),
       child: SafeArea(
