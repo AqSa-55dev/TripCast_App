@@ -1,15 +1,21 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:get/get_core/src/get_main.dart';
-import 'package:get/get_navigation/src/extension_navigation.dart';
+import 'package:get/get.dart';
 import 'package:trip_cast/utils/app_colors.dart';
 import 'package:trip_cast/view/components/custom_button.dart';
 
 import '../../components/custom_small_circle_button.dart';
 
-class CheckYourEmail extends StatelessWidget {
+class CheckYourEmail extends StatefulWidget {
   const CheckYourEmail({super.key});
+
+  @override
+  State<CheckYourEmail> createState() => _CheckYourEmailState();
+}
+
+class _CheckYourEmailState extends State<CheckYourEmail> {
+  final RxBool isLoading = false.obs;
 
   @override
   Widget build(BuildContext context) {
@@ -75,7 +81,25 @@ class CheckYourEmail extends StatelessWidget {
 
               16.verticalSpace,
 
-              Custombutton(buttonText: "Back to Login", buttonColor: AppColors.primary, TextColor: AppColors.pureWhite)
+              Obx(
+                () => Custombutton(
+                  buttonText: "Back to Login",
+                  isLoading: isLoading.value,
+                  borderRadius: BorderRadius.circular(27.r),
+                  buttonColor: AppColors.primary,
+                  TextColor: AppColors.pureWhite,
+                  onButtonTap: () async {
+                    if (isLoading.value) return;
+                    isLoading.value = true;
+
+                    await Future.delayed(const Duration(milliseconds: 600));
+                    if (!mounted) return;
+
+                    isLoading.value = false;
+                    Get.back();
+                  },
+                ),
+              )
 
             ],
           ),

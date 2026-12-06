@@ -24,6 +24,7 @@ class SavedJourneys extends StatefulWidget {
 }
 
 class _SavedJourneysState extends State<SavedJourneys> {
+  RxBool isLoading = false.obs;
   final SavedJourneysController savedController =
   Get.put(SavedJourneysController());
 
@@ -385,19 +386,29 @@ class _SavedJourneysState extends State<SavedJourneys> {
 
             SizedBox(height: 24.h),
 
-            Custombutton(
-              buttonText: "Plan a journey",
-              buttonColor: AppColors.primary,
-              TextColor: AppColors.pureWhite,
-              borderRadius: BorderRadius.circular(25.r),
-              onButtonTap: () {
-                if (widget.onPlanTap != null) {
-                  widget.onPlanTap!();
-                } else {
-                  Get.back();
-                }
-              },
-            ),
+            Obx(() {
+              return Custombutton(
+                buttonText: "Plan a journey",
+                isLoading: isLoading.value,
+                buttonColor: AppColors.primary,
+                TextColor: AppColors.pureWhite,
+                borderRadius: BorderRadius.circular(25.r),
+                onButtonTap: () async {
+                  if (isLoading.value) return;
+                  isLoading.value = true;
+
+                  await Future.delayed(const Duration(milliseconds: 600));
+                  if (!mounted) return;
+
+                  isLoading.value = false;
+                  if (widget.onPlanTap != null) {
+                    widget.onPlanTap!();
+                  } else {
+                    Get.back();
+                  }
+                },
+              );
+            }),
           ],
         ),
       ),

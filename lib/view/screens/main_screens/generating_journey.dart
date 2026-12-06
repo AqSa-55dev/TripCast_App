@@ -29,6 +29,7 @@ class GeneratingJourney extends StatefulWidget {
 class _GeneratingJourneyState extends State<GeneratingJourney> {
   // Tracks how many steps are finished (0, 1, 2, or 3)
   int _completedSteps = 0;
+  final RxBool isLoading = false.obs;
 
   @override
   void initState() {
@@ -245,24 +246,34 @@ class _GeneratingJourneyState extends State<GeneratingJourney> {
 
               const Spacer(),
 
-              Custombutton(
-                buttonText: isReady ? "View Journey" : "Please wait...",
-                buttonColor:
-                    isReady ? AppColors.primary : AppColors.muted_grey,
-                TextColor: AppColors.pureWhite,
-                borderRadius: BorderRadius.circular(27.r),
-                onButtonTap: isReady
-                    ? () {
-                        Get.to(
-                          () => JourneyMap(
-                            startingLocation: widget.startingLocation,
-                            destination: widget.destination,
-                            departureDateTime: widget.departureDateTime,
-                            historyId: widget.historyId,
-                          ),
-                        );
-                      }
-                    : null,
+              Obx(
+                () => Custombutton(
+                  buttonText: isReady ? "View Journey" : "Please wait...",
+                  isLoading: isLoading.value,
+                  buttonColor:
+                      isReady ? AppColors.primary : AppColors.muted_grey,
+                  TextColor: AppColors.pureWhite,
+                  borderRadius: BorderRadius.circular(27.r),
+                  onButtonTap: isReady
+                      ? () async {
+                          if (isLoading.value) return;
+                          isLoading.value = true;
+
+                          await Future.delayed(const Duration(milliseconds: 600));
+                          if (!mounted) return;
+
+                          isLoading.value = false;
+                          Get.to(
+                            () => JourneyMap(
+                              startingLocation: widget.startingLocation,
+                              destination: widget.destination,
+                              departureDateTime: widget.departureDateTime,
+                              historyId: widget.historyId,
+                            ),
+                          );
+                        }
+                      : null,
+                ),
               ),
             ],
           ),

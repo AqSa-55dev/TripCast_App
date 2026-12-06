@@ -18,8 +18,9 @@ class StopForecast extends StatelessWidget {
   final String arrivalTime;
   final WeatherModel weatherModel;
   final DateTime departureDateTime;
+  final RxBool isLoading = false.obs;
 
-  const StopForecast({
+  StopForecast({
     super.key,
     required this.stopName,
     required this.stopIndex,
@@ -244,13 +245,23 @@ class StopForecast extends StatelessWidget {
         color: AppColors.pureWhite,
         child: Padding(
           padding: const EdgeInsets.only(bottom: 12, left: 20, right: 20),
-          child: Custombutton(
-            buttonText: 'Back to all stops',
-            buttonColor: AppColors.pureWhite,
-            TextColor: AppColors.primary,
-            BorderColor: AppColors.primary,
-            borderRadius: BorderRadius.circular(26.r),
-            onButtonTap: () => Get.back(),
+          child: Obx(
+            () => Custombutton(
+              buttonText: 'Back to all stops',
+              isLoading: isLoading.value,
+              buttonColor: AppColors.pureWhite,
+              TextColor: AppColors.primary,
+              BorderColor: AppColors.primary,
+              borderRadius: BorderRadius.circular(26.r),
+              onButtonTap: () async {
+                if (isLoading.value) return;
+                isLoading.value = true;
+
+                await Future.delayed(const Duration(milliseconds: 500));
+                isLoading.value = false;
+                Get.back();
+              },
+            ),
           ),
         ),
       ),
