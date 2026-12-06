@@ -23,7 +23,12 @@ class ChooseLocation extends StatefulWidget {
 
 
 class _ChooseLocationState extends State<ChooseLocation> {
+  final RxBool _isLoading = false.obs;
+
   Future<void> _useCurrentLocation() async {
+    if (_isLoading.value) return;
+
+    _isLoading.value = true;
     try {
       // Step 1: Check whether location services are enabled.
       bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
@@ -94,7 +99,6 @@ class _ChooseLocationState extends State<ChooseLocation> {
 
       // Step 6: Return the selected location to the previous screen.
       Get.back(result: currentLocation);
-
     } catch (e) {
       Get.snackbar(
         "Location Error",
@@ -102,6 +106,9 @@ class _ChooseLocationState extends State<ChooseLocation> {
       );
 
       debugPrint("Current location error: $e");
+    }
+    finally {
+      _isLoading.value = false;
     }
   }
 
@@ -111,8 +118,9 @@ class _ChooseLocationState extends State<ChooseLocation> {
     super.dispose();
   }
 
-  ChooseLocationController citySearchController = Get.put(ChooseLocationController());
-  TextEditingController searchController=TextEditingController();
+  ChooseLocationController citySearchController = Get.put(
+      ChooseLocationController());
+  TextEditingController searchController = TextEditingController();
 
   // final List<Map<String, dynamic>> places = [
   //   {
@@ -237,7 +245,9 @@ class _ChooseLocationState extends State<ChooseLocation> {
                   prefixIcon: Icons.search_rounded,
                   Controller: searchController,
                   onChanged: (value) {
-                    if (value.trim().isNotEmpty) {
+                    if (value
+                        .trim()
+                        .isNotEmpty) {
                       citySearchController.getSearchCities(value.trim());
                     } else {
                       citySearchController.listOfSearchCities.clear();
@@ -261,25 +271,34 @@ class _ChooseLocationState extends State<ChooseLocation> {
                       ),
                     ],
                   ),
-                  child: InkWell(onTap: (){_useCurrentLocation();},
-                    child: Row(
-                        children: [
-                          Image.asset(
+                  child: Obx(() {
+                    return SizedBox(width: double.infinity,
+                      height: 48,
+                      child: _isLoading.value
+                          ? const Center(child: CircularProgressIndicator())
+                          : InkWell(onTap: () {
+                        _useCurrentLocation();
+                      },
+                        child: Row(
+                          children: [
+                            Image.asset(
                               AppAssets.currentLocationIcon,
                               scale: 2,
                               color: AppColors.ink,
-                          ),
-                          12.horizontalSpace,
-                          Text(
-                            "Use my current location",
-                            style: TextStyle(
-                                color: AppColors.ink,
-                                fontSize: 15.sp,
-                                fontWeight: FontWeight.w600),
-                          ),
-                        ],
+                            ),
+                            12.horizontalSpace,
+                            Text(
+                              "Use my current location",
+                              style: TextStyle(
+                                  color: AppColors.ink,
+                                  fontSize: 15.sp,
+                                  fontWeight: FontWeight.w600),
+                            ),
+                          ],
+                        ),
                       ),
-                  ),
+                    );
+                  }),
                 ),
 
                 12.verticalSpace,
@@ -297,7 +316,6 @@ class _ChooseLocationState extends State<ChooseLocation> {
 
                 Expanded(
                   child: Obx(() {
-
                     if (citySearchController.isLoading.value) {
                       return Center(
                         child: CircularProgressIndicator(),
@@ -311,8 +329,8 @@ class _ChooseLocationState extends State<ChooseLocation> {
                     return ListView.builder(
                       itemCount: citySearchController.listOfSearchCities.length,
                       itemBuilder: (context, index) {
-
-                        final place = citySearchController.listOfSearchCities[index];
+                        final place = citySearchController
+                            .listOfSearchCities[index];
 
                         return placeCard(
                           icon: AppAssets.locationIcon,
@@ -320,14 +338,15 @@ class _ChooseLocationState extends State<ChooseLocation> {
                           iconColor: AppColors.primary,
                           title: place.name ?? "",
                           subtitle: [
-                            if (place.admin1 != null && place.admin1!.isNotEmpty)
+                            if (place.admin1 != null &&
+                                place.admin1!.isNotEmpty)
                               place.admin1!,
-                            if (place.country != null && place.country!.isNotEmpty)
+                            if (place.country != null &&
+                                place.country!.isNotEmpty)
                               place.country!,
                           ].join(", "),
                           onTap: () {
                             Get.back(result: place);
-
                           },
                         );
                       },

@@ -25,7 +25,45 @@ class SavedJourneys extends StatefulWidget {
 
 class _SavedJourneysState extends State<SavedJourneys> {
   final SavedJourneysController savedController =
-      Get.put(SavedJourneysController());
+  Get.put(SavedJourneysController());
+
+  final RxBool _isOpeningJourneyMap = false.obs;
+
+  void _openJourneyMap(Map<String, dynamic> item) {
+    if (_isOpeningJourneyMap.value) return;
+
+    _isOpeningJourneyMap.value = true;
+
+    try {
+      final departureDateTime = DateTime.tryParse(
+        item['departureDateTime']?.toString() ?? '',
+      ) ??
+          DateTime.now();
+
+      Get.to(
+            () =>
+            JourneyMap(
+              historyId: item['id']?.toString() ?? '',
+              startingLocation: Result(
+                name: item['from']?.toString() ?? 'Lahore',
+                latitude: (item['startLat'] as num?)?.toDouble() ?? 31.5204,
+                longitude: (item['startLng'] as num?)?.toDouble() ?? 74.3584,
+              ),
+              destination: Result(
+                name: item['to']?.toString() ?? 'Islamabad',
+                latitude: (item['destLat'] as num?)?.toDouble() ?? 33.6844,
+                longitude: (item['destLng'] as num?)?.toDouble() ?? 73.0479,
+              ),
+              departureDateTime: departureDateTime,
+            ),
+      );
+    } catch (e) {
+      Get.snackbar('Unable to open journey', 'Please try again.');
+      debugPrint('Open journey error: $e');
+    } finally {
+      _isOpeningJourneyMap.value = false;
+    }
+  }
 
   void _confirmDelete(int index) {
     showDialog(
@@ -105,13 +143,14 @@ class _SavedJourneysState extends State<SavedJourneys> {
               SizedBox(height: 4.h),
 
               Obx(
-                () => Text(
-                  "${savedController.savedJourneys.length} routes saved",
-                  style: TextStyle(
-                    fontSize: 14.sp,
-                    color: AppColors.muted,
-                  ),
-                ),
+                    () =>
+                    Text(
+                      "${savedController.savedJourneys.length} routes saved",
+                      style: TextStyle(
+                        fontSize: 14.sp,
+                        color: AppColors.muted,
+                      ),
+                    ),
               ),
 
               SizedBox(height: 16.h),
@@ -258,37 +297,24 @@ class _SavedJourneysState extends State<SavedJourneys> {
           Row(
             children: [
               Expanded(
-                child: Custombutton(
-                  buttonText: "View journey",
-                  buttonColor: AppColors.primary,
-                  TextColor: AppColors.pureWhite,
-                  borderRadius: BorderRadius.circular(25.r),
+                child: Obx(() {
+                  return SizedBox(width: double.infinity,
+                    height: 48,
+                    child: _isOpeningJourneyMap.value
+                        ? const Center(child: CircularProgressIndicator())
+                        : Custombutton(
+                      buttonText: "View journey",
+                      buttonColor: AppColors.primary,
+                      TextColor: AppColors.pureWhite,
+                      borderRadius: BorderRadius.circular(25.r),
 
-                  onButtonTap: () {
-                    final departureDateTime = DateTime.tryParse(
-                      item['departureDateTime']?.toString() ?? '',
-                    ) ??
-                        DateTime.now();
+                      onButtonTap: () {
+                        _openJourneyMap(item);
+                      },
 
-                    Get.to(
-                          () => JourneyMap(
-                            historyId: item['id'].toString(),
-                        startingLocation: Result(
-                          name: item['from'] ?? 'Lahore',
-                          latitude: (item['startLat'] as num?)?.toDouble() ?? 31.5204,
-                          longitude: (item['startLng'] as num?)?.toDouble() ?? 74.3587,
-                        ),
-                        destination: Result(
-                          name: item['to'] ?? 'Islamabad',
-                          latitude: (item['destLat'] as num?)?.toDouble() ?? 33.6844,
-                          longitude: (item['destLng'] as num?)?.toDouble() ?? 73.0479,
-                        ),
-                        departureDateTime: departureDateTime,
-                      ),
-                    );
-                  },
-
-                ),
+                    ),
+                  );
+                }),
               ),
 
               SizedBox(width: 10.w),
