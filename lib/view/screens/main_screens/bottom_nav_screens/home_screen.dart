@@ -36,6 +36,9 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  final RxBool isLoading = false.obs;
+
+
 
   String getWeatherCondition(int? code) {
     if (code == null) return "Unknown";
@@ -514,9 +517,26 @@ class _HomeScreenState extends State<HomeScreen> {
                           )
                         ],),
                     ),
-                    Custombutton(buttonText: "Plan Journey", borderRadius: BorderRadius.circular(27.r),buttonColor: AppColors.primary, TextColor: AppColors.pureWhite,showBoxShadow: true,
-                    onButtonTap: (){debugPrint("Plan Journey button pressed");
-                      widget.onExploreTap();},)
+                    Obx(
+                      () => Custombutton(
+                        buttonText: "Plan Journey",
+                        isLoading: isLoading.value,
+                        borderRadius: BorderRadius.circular(27.r),
+                        buttonColor: AppColors.primary,
+                        TextColor: AppColors.pureWhite,
+                        showBoxShadow: true,
+                        onButtonTap: () async {
+                          if (isLoading.value) return;
+                          isLoading.value = true;
+
+                          await Future.delayed(const Duration(milliseconds: 800));
+                          if (!mounted) return;
+
+                          isLoading.value = false;
+                          widget.onExploreTap();
+                        },
+                      ),
+                    ),
                   ],
                 ),
               ),

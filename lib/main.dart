@@ -129,22 +129,10 @@ class MyApp extends StatelessWidget {
           initialBinding: BindingsBuilder(() {
             Get.put(WeatherController(), permanent: true);
           }),
-          theme: ThemeData.light().copyWith(
-            textTheme: GoogleFonts.plusJakartaSansTextTheme(),),
-
-
-
-
-
-
-          darkTheme: ThemeData.dark(
-          ).copyWith(
-            textTheme: TextTheme(headlineMedium: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.white),
-            )
-
+          theme: ThemeData(
+            textTheme: GoogleFonts.plusJakartaSansTextTheme(),
+            colorScheme: .fromSeed(seedColor: Colors.deepPurple),
           ),
-          themeMode: ThemeMode.system,
-
 
           home: SplashScreen(),
         );
