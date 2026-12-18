@@ -2,7 +2,7 @@
 
 A Flutter mobile application for route-based weather forecasting, journey planning, and AI-powered travel recommendations.
 
-## Screenshots (390×844 Mobile Viewport)
+## Screenshots 
 
 | Plan Your Journey | Choose Location | Date & Time |
 | :---: | :---: | :---: |
