@@ -2,6 +2,16 @@
 
 A Flutter mobile application for route-based weather forecasting, journey planning, and AI-powered travel recommendations.
 
+## Screenshots (390×844 Mobile Viewport)
+
+| Splash | Onboarding 1 | Onboarding 2 | Onboarding 3 |
+| :---: | :---: | :---: | :---: |
+| <img src="screenshots/01_splash.png" width="200" alt="Splash Screen" /> | <img src="screenshots/02_onboarding_1.png" width="200" alt="Onboarding 1" /> | <img src="screenshots/03_onboarding_2.png" width="200" alt="Onboarding 2" /> | <img src="screenshots/04_onboarding_3.png" width="200" alt="Onboarding 3" /> |
+
+| Login | Sign Up | Forgot Password |
+| :---: | :---: | :---: |
+| <img src="screenshots/05_login.png" width="210" alt="Login Screen" /> | <img src="screenshots/06_signup.png" width="210" alt="Sign Up Screen" /> | <img src="screenshots/07_forgot_password.png" width="210" alt="Forgot Password Screen" /> |
+
 ## Features
 
 - **Weather on Route & Stop Forecasts:** View weather conditions along your planned route and at individual stops (`weather_on_route`, `stop_forecast`).
