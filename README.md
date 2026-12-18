@@ -4,13 +4,13 @@ A Flutter mobile application for route-based weather forecasting, journey planni
 
 ## Screenshots (390×844 Mobile Viewport)
 
-| Splash | Onboarding 1 | Onboarding 2 | Onboarding 3 |
-| :---: | :---: | :---: | :---: |
-| <img src="screenshots/01_splash.png" width="200" alt="Splash Screen" /> | <img src="screenshots/02_onboarding_1.png" width="200" alt="Onboarding 1" /> | <img src="screenshots/03_onboarding_2.png" width="200" alt="Onboarding 2" /> | <img src="screenshots/04_onboarding_3.png" width="200" alt="Onboarding 3" /> |
-
-| Login | Sign Up | Forgot Password |
+| Plan Your Journey | Choose Location | Date & Time |
 | :---: | :---: | :---: |
-| <img src="screenshots/05_login.png" width="210" alt="Login Screen" /> | <img src="screenshots/06_signup.png" width="210" alt="Sign Up Screen" /> | <img src="screenshots/07_forgot_password.png" width="210" alt="Forgot Password Screen" /> |
+| <img src="screenshots/01_plan_journey.png" width="220" alt="Plan Your Journey" /> | <img src="screenshots/02_choose_location.png" width="220" alt="Choose Location" /> | <img src="screenshots/03_date_time.png" width="220" alt="Date & Time" /> |
+
+| Saved Journeys | Profile & Preferences |
+| :---: | :---: |
+| <img src="screenshots/04_saved_journeys.png" width="220" alt="Saved Journeys" /> | <img src="screenshots/05_profile.png" width="220" alt="Profile & Preferences" /> |
 
 ## Features
 
